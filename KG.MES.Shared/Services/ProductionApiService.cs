@@ -770,15 +770,15 @@ public class ProductionApiService : AuthorizedApiService
 		}
 	}
 
-	public async Task<bool> UpdateOrderTraceAsync(Guid productionOrderId, Guid workplaceId, string status, string? notes = null)
+	public async Task<bool> UpdateOrderTraceAsync(Guid productionOrderId, Guid workplaceId, Guid? userId, string status, string? notes = null)
 	{
 		try
 		{
 			EnsureAuthorization();
 
 			var url = $"{BaseUrl}/traces/{productionOrderId}/workplace/{workplaceId}";
-			//var body = new { status, userId, notes };
-			var body = new {status};
+			var body = new SetFootprintStatusRequestDto { Status = status, UserId = userId, Notes = notes };
+			//var body = new {status};
 
 			var response = await httpClient.PutAsJsonAsync(url, body);
 			return response.IsSuccessStatusCode;

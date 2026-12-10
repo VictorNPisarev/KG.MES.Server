@@ -1557,4 +1557,188 @@ public class OrderServiceTests : IDisposable
 		// Assert
 		result.Should().BeFalse();
 	}
+
+	// ====== SandingStarted (уведомление при переходе SANDING → Active) ======
+
+	[Fact]
+	public async Task UpdateStatusAsync_WhenSandingGoesActive_ShouldPublishSandingStarted()
+	{
+		// Arrange
+		var productionOrderId = Guid.NewGuid();
+		var orderId = Guid.NewGuid();
+		var sandingWorkplaceId = Guid.NewGuid();
+		var sandingEventId = Guid.NewGuid();
+		var roleId = Guid.NewGuid();
+
+		_context.Orders.Add(new Order { Id = orderId, OrderNumber = "SAND-001" });
+		_context.ProductionOrders.Add(new ProductionOrder
+		{
+			Id = productionOrderId,
+			OrderId = orderId
+		});
+		_context.Workplaces.Add(new Workplace
+		{
+			Id = sandingWorkplaceId,
+			Name = "Шлифовка",
+			Code = "SANDING",
+			IsWorkplace = true
+		});
+		_context.NotificationEvents.Add(new NotificationEvent
+		{
+			Id = sandingEventId,
+			EventCode = "SANDING_STARTED",
+			Description = "Заказ взят в работу на шлифовке"
+		});
+		_context.NotificationSubscriptions.Add(new NotificationSubscription
+		{
+			Id = Guid.NewGuid(),
+			EventId = sandingEventId,
+			RoleId = roleId,
+			Severity = "Info",
+			IsActive = true,
+			CreatedAt = DateTime.UtcNow
+		});
+		_context.OrderFootprints.Add(new OrderFootprint
+		{
+			Id = Guid.NewGuid(),
+			ProductionOrderId = productionOrderId,
+			WorkplaceId = sandingWorkplaceId,
+			Status = "pending",
+			CreatedAt = DateTime.UtcNow,
+			UpdatedAt = DateTime.UtcNow
+		});
+		await _context.SaveChangesAsync();
+
+		(await _context.OrderNotifications.CountAsync()).Should().Be(0);
+
+		// Act — через публичный API (BeginOrderWorkplaceAsync создаёт путь + активирует)
+		await _service.BeginOrderWorkplaceAsync(
+			productionOrderId, sandingWorkplaceId, Guid.NewGuid(), "Старт шлифовки", "Test");
+
+		// Assert
+		var notifications = await _context.OrderNotifications.ToListAsync();
+		notifications.Should().HaveCount(1);
+
+		var n = notifications[0];
+		n.OrderId.Should().Be(orderId);
+		n.EventId.Should().Be(sandingEventId);
+		n.RoleId.Should().Be(roleId);
+		n.Severity.Should().Be("Info");
+	}
+
+	[Fact]
+	public async Task UpdateStatusAsync_WhenNonSandingWorkplaceGoesActive_ShouldNotPublishSandingStarted()
+	{
+		// Arrange
+		var productionOrderId = Guid.NewGuid();
+		var orderId = Guid.NewGuid();
+		var assemblyWorkplaceId = Guid.NewGuid();
+		var sandingEventId = Guid.NewGuid();
+
+		_context.Orders.Add(new Order { Id = orderId, OrderNumber = "SAND-NEG-001" });
+		_context.ProductionOrders.Add(new ProductionOrder
+		{
+			Id = productionOrderId,
+			OrderId = orderId
+		});
+		_context.Workplaces.Add(new Workplace
+		{
+			Id = assemblyWorkplaceId,
+			Name = "Сборка",
+			Code = "ASSEMBLY",
+			IsWorkplace = true
+		});
+		_context.NotificationEvents.Add(new NotificationEvent
+		{
+			Id = sandingEventId,
+			EventCode = "SANDING_STARTED",
+			Description = "Заказ взят в работу на шлифовке"
+		});
+		_context.NotificationSubscriptions.Add(new NotificationSubscription
+		{
+			Id = Guid.NewGuid(),
+			EventId = sandingEventId,
+			RoleId = Guid.NewGuid(),
+			Severity = "Info",
+			IsActive = true,
+			CreatedAt = DateTime.UtcNow
+		});
+		_context.OrderFootprints.Add(new OrderFootprint
+		{
+			Id = Guid.NewGuid(),
+			ProductionOrderId = productionOrderId,
+			WorkplaceId = assemblyWorkplaceId,
+			Status = "pending",
+			CreatedAt = DateTime.UtcNow,
+			UpdatedAt = DateTime.UtcNow
+		});
+		await _context.SaveChangesAsync();
+
+		// Act
+		await _service.BeginOrderWorkplaceAsync(
+			productionOrderId, assemblyWorkplaceId, Guid.NewGuid(), "Старт сборки", "Test");
+
+		// Assert
+		(await _context.OrderNotifications.CountAsync()).Should().Be(0);
+	}
+
+	[Fact]
+	public async Task UpdateStatusAsync_WhenSandingCompletes_ShouldNotPublishSandingStarted()
+	{
+		// Arrange
+		var productionOrderId = Guid.NewGuid();
+		var orderId = Guid.NewGuid();
+		var sandingWorkplaceId = Guid.NewGuid();
+		var sandingEventId = Guid.NewGuid();
+
+		_context.Orders.Add(new Order { Id = orderId, OrderNumber = "SAND-COMP-001" });
+		_context.ProductionOrders.Add(new ProductionOrder
+		{
+			Id = productionOrderId,
+			OrderId = orderId,
+			CurrentWorkplaceId = sandingWorkplaceId
+		});
+		_context.Workplaces.Add(new Workplace
+		{
+			Id = sandingWorkplaceId,
+			Name = "Шлифовка",
+			Code = "SANDING",
+			IsWorkplace = true
+		});
+		_context.NotificationEvents.Add(new NotificationEvent
+		{
+			Id = sandingEventId,
+			EventCode = "SANDING_STARTED",
+			Description = "Заказ взят в работу на шлифовке"
+		});
+		_context.NotificationSubscriptions.Add(new NotificationSubscription
+		{
+			Id = Guid.NewGuid(),
+			EventId = sandingEventId,
+			RoleId = Guid.NewGuid(),
+			Severity = "Info",
+			IsActive = true,
+			CreatedAt = DateTime.UtcNow
+		});
+		_context.OrderFootprints.Add(new OrderFootprint
+		{
+			Id = Guid.NewGuid(),
+			ProductionOrderId = productionOrderId,
+			WorkplaceId = sandingWorkplaceId,
+			Status = "active",
+			CreatedAt = DateTime.UtcNow,
+			UpdatedAt = DateTime.UtcNow
+		});
+		await _context.SaveChangesAsync();
+
+		// Act — завершаем шлифовку (Completed, не Active)
+		await _service.CompleteOrderWorkplaceAsync(
+			productionOrderId, sandingWorkplaceId, Guid.NewGuid(), "Завершено", "Test");
+
+		// Assert — SANDING_STARTED не должен создаться (правило только для Active)
+		var notifications = await _context.OrderNotifications
+			.Where(n => n.EventId == sandingEventId)
+			.ToListAsync();
+		notifications.Should().BeEmpty();
+	}
 }

@@ -1,4 +1,6 @@
+using KG.MES.Shared.Helpers;
 using KG.MES.Shared.Models.Dto;
+using KG.MES.Shared.Models.LumberImportModels;
 using KG.MES.Shared.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
@@ -52,6 +54,45 @@ public partial class LumberCalculationDetails
 	private List<LumberCalculationItemDto> BeadItems =>
 		calculation?.Items.Where(i => i.SectionType == "GlazingBead").ToList() ?? [];
 
+	private List<LumberSummaryGroup> LumberGroups =>
+		BuildGroups(LumberItems);
+
+	private List<LumberSummaryGroup> BeadGroups =>
+		BuildGroups(BeadItems);
+
+	private List<LumberSummaryGroup> BuildGroups(List<LumberCalculationItemDto> items)
+	{
+		if (items.Count == 0)
+			return [];
+
+		// Сортировка как на странице расчёта:
+		// Thickness desc -> Width desc -> HasGlazingBead desc -> WoodType -> OrderNumber
+		var sorted = items
+			.OrderByDescending(i => i.Thickness)
+			.ThenByDescending(i => i.Width)
+			.ThenByDescending(i => i.HasGlazingBead)
+			.ThenBy(i => i.WoodType)
+			.ThenBy(i => i.OrderNumbers.FirstOrDefault())
+			.ToList();
+
+		return LumberGroupingHelper.GroupByName(
+			sorted,
+			i => i.Name,
+			i => new LumberSummaryItem
+			{
+				Name = i.Name ?? "—",
+				Thickness = i.Thickness,
+				Width = i.Width,
+				HasGlazingBead = i.HasGlazingBead,
+				WoodType = i.WoodType ?? "",
+				IsSolidLamella = i.IsSolidLamella,
+				OrderNumber = i.OrderNumbers.Count == 1 ? i.OrderNumbers[0] : null,
+				SourceOrders = i.OrderNumbers.ToList(),
+				TotalQuantity = i.TotalQuantity,
+				Unit = i.Unit
+			});
+	}
+	
 	private string FormatPeriod()
 	{
 		if (calculation == null) return "—";

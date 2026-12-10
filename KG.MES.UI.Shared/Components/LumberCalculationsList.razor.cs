@@ -1,4 +1,5 @@
 using KG.MES.Shared.Models.Dto;
+using KG.MES.Shared.Models.LumberImportModels;
 using KG.MES.Shared.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
@@ -12,6 +13,7 @@ public partial class LumberCalculationsList
 	[Inject] private ProductionApiService ApiService { get; set; } = null!;
 	[Inject] private NavigationManager NavManager { get; set; } = null!;
 	[Inject] private ILogger<LumberCalculationsList> Logger { get; set; } = null!;
+	[Inject] private LumberImportStateService StateService { get; set; } = null!;
 
 	private PaginatedResponse<LumberCalculationListItemDto> calculations = new();
 	private bool isLoading;
@@ -19,6 +21,10 @@ public partial class LumberCalculationsList
 	private int pageSize = 20;
 	string debugMessage = string.Empty;
 	private Guid? selectedCalculationId;
+
+	private List<LumberSummaryGroup> LumberSummaryGroups => StateService.GetLumberSummaryGrouped();
+	private List<LumberSummaryGroup> BeadSummaryGroups => StateService.GetGlazingBeadSummaryGrouped();
+
 
 
 	protected override async Task OnInitializedAsync()

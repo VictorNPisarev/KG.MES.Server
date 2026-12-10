@@ -1,4 +1,4 @@
-namespace KG.MES.Main.Models;
+namespace KG.MES.Shared.Models.LumberImportModels;
 
 public enum KlaesSectionType
 {

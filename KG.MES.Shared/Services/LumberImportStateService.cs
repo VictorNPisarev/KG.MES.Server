@@ -1,6 +1,6 @@
-using KG.MES.Main.Models;
+using KG.MES.Shared.Models.LumberImportModels;
 
-namespace KG.MES.Main.Services;
+namespace KG.MES.Shared.Services;
 
 public class LumberImportStateService
 {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using ExcelDataReader;
 using KG.MES.Main.Models;
+using KG.MES.Shared.Models.LumberImportModels;
 
 namespace KG.MES.Main.Services;
 
