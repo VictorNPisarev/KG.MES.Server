@@ -28,6 +28,24 @@ public class SupplyViewModel
 		IconConditions = new[] { "IsCompletedOnCurrentWorkplace:WorkplaceComplete" })]
 	public string? Status { get; set; }
 
+	[Column("Окна, шт", Order = 6, Visible = false)]
+	public int WindowCount { get; set; }
+
+	[Column("Окна, м2", Order = 7, Visible = false, DisplayFormat = "F2")]
+	public double? WindowArea { get; set; }
+
+	[Column("Щитовые, шт", Order = 8, Visible = false)]
+	public int PlateCount { get; set; }
+
+	[Column("Щитовые, м2", Order = 9, Visible = false, DisplayFormat = "F2")]
+	public double? PlateArea { get; set; }
+
+	[Column("Обсада, шт", Order = 10, Visible = false)]
+	public int BuckCount { get; set; }
+
+	[Column("Обсада, м2", Order = 11, Visible = false, DisplayFormat = "F2")]
+	public double? BuckArea { get; set; }
+
 	public bool IsEconom { get; set; }
 
 	public bool IsClaim { get; set; }
@@ -87,6 +105,14 @@ public class SupplyViewModel
 																		"IsOnlyPaid:Paid",
 																		"IsTwoSidePaint:TwoSidePaint",
 																		"IsOnlyPlate:Plate" })]
+	public bool IsOnlyPlate
+	{
+		get
+		{
+			return WindowCount == 0 && PlateCount > 0;
+		}
+	}
+
 	public string OrderFlags { get; } = string.Empty;
 
 	public bool IsCompletedOnCurrentWorkplace { get; set; }

@@ -44,4 +44,10 @@ public interface IOrderService
 	Task<FilterFacetsResponseDto> GetFilterFacetsAsync<TDto>(FilterFacetsRequestDto request) where TDto : class;
 	Task<List<NotificationGroupDto<OrderDto>>> GetNewOrdersAsync(Guid userId, Guid? roleId);
 	Task<List<OrderOperationLogDto>?> GetOrderOperationLogsAsync(string identifier);
+
+	// === Lumber Calculations (задания на брус) ===
+	Task<LumberCalculationDto> CreateLumberCalculationAsync(CreateLumberCalculationRequestDto request, Guid? createdBy);
+	Task<LumberCalculationDto?> GetLumberCalculationAsync(Guid id);
+	Task<PaginatedResponse<LumberCalculationListItemDto>> GetLumberCalculationsAsync(int page, int limit);
+	Task<bool> DeleteLumberCalculationAsync(Guid id);
 }

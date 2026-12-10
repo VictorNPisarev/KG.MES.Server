@@ -301,16 +301,12 @@ public partial class OrderService
 
 		foreach (var wpId in allWorkplaces)
 		{
-			var status = wpId == startWorkplaceId
-				? OrderStatus.WorkplaceStatus.Active
-				: OrderStatus.WorkplaceStatus.Planned;
-
 			var footprint = new OrderFootprint
 			{
 				Id = Guid.NewGuid(),
 				ProductionOrderId = productionOrderId,
 				WorkplaceId = wpId,
-				Status = status,
+				Status = OrderStatus.WorkplaceStatus.Planned,
 				CreatedAt = DateTime.UtcNow,
 				UpdatedAt = DateTime.UtcNow
 			};
@@ -319,6 +315,8 @@ public partial class OrderService
 		}
 
 		await context.SaveChangesAsync();
+
+		await UpdateStatusAsync(productionOrderId, startWorkplaceId, OrderStatus.WorkplaceStatus.Active);
 
 		await ActivateNextWorkplacesAsync(productionOrderId, startWorkplaceId);
 		await ActivateParallelWorkplacesAsync(productionOrderId, startWorkplaceId);
@@ -381,11 +379,21 @@ public partial class OrderService
 		if (footprint == null)
 			return;
 
+		var statusChanged = false;
+
 		if (canDowngrade || OrderStatus.WorkplaceStatus.CanTransition(footprint.Status, newStatus))
 		{
 			footprint.Status = newStatus;
 			footprint.UpdatedAt = DateTime.UtcNow;
 			await context.SaveChangesAsync();
+			
+			statusChanged = true;
+		}
+
+		// === NEW: публикация участковых уведомлений ===
+		if (statusChanged)
+		{
+			await TryPublishWorkplaceNotificationAsync(productionOrderId, workplaceId, newStatus);
 		}
 
 		// Публикую события в SignalR
@@ -409,5 +417,50 @@ public partial class OrderService
 			logger.LogWarning(ex, "Failed to send SignalR notification for status change");
 		}
 
+	}
+
+	/// <summary>
+	/// Публикует уведомление для (участок, статус), если есть правило.
+	/// </summary>
+	private async Task TryPublishWorkplaceNotificationAsync(
+		Guid productionOrderId,
+		Guid workplaceId,
+		string newStatus)
+	{
+		// 1. Получаем код участка
+		var workplaceCode = await context.Workplaces
+			.Where(w => w.Id == workplaceId)
+			.Select(w => w.Code)
+			.FirstOrDefaultAsync();
+
+		if (workplaceCode == null)
+			return;
+
+		// 2. Фабрика: (code, status) -> событие (или null)
+		var eventType = WorkplaceNotificationRules.GetEvent(workplaceCode, newStatus);
+		if (eventType == null)
+			return;
+
+		// 3. Получаем OrderId
+		var orderId = await context.ProductionOrders
+			.Where(po => po.Id == productionOrderId)
+			.Select(po => (Guid?)po.OrderId)
+			.FirstOrDefaultAsync();
+
+		if (orderId == null)
+			return;
+
+		// 4. Публикуем
+		await notificationService.PublishAsync(eventType.Value, orderId.Value);
+
+		// 5. SignalR-пинг (в try/catch, как для OrderStarted)
+		try
+		{
+			await SignalRHelper.OrderNotificationAvailable();
+		}
+		catch (Exception ex)
+		{
+			logger.LogWarning(ex, "Failed to send SignalR notification for {EventType}", eventType);
+		}
 	}
 }

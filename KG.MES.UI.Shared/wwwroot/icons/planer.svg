@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor">
+  <!-- Корпус -->
+  <path d="M1 9h14v3H1z"/>
+  <!-- Лезвие -->
+  <path d="M3 6h10v2H3z"/>
+  <!-- Верхняя часть -->
+  <path d="M5 4h6v1.5H5z"/>
+  <!-- Ручки (круги) -->
+  <circle cx="2.5" cy="10.5" r="0.8"/>
+  <circle cx="13.5" cy="10.5" r="0.8"/>
+</svg>

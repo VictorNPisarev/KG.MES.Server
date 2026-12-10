@@ -8,11 +8,14 @@ public class OrderViewModel
 {
 	public Guid Id { get; set; }
 
-	[Column("№ заказа", Order = 1, IconConditions = new[] { "IsClaim:Claim", "IsEconom:Econom", "IsNew:New" }, Sortable = true)]
+	[Column("№ заказа", Order = 1, Sortable = true, IconConditions = new[] { "IsClaim:Claim", 
+																			"IsEconom:Econom", 
+																			"IsNew:New", 
+																			"IsLumberCalculationGenerated:LumberCalculation" })]
 	public string OrderNumber { get; set; } = string.Empty;
 
 	[Column("Статус", Order = 3, IsBadge = true, DisplayGroup = "workplace_name", Sortable = true, ShowCompletionCheck = true,
-		IconConditions = new[] { "IsCompletedOnCurrentWorkplace:WorkplaceComplete" })]
+		IconConditions = new[] { "IsCompletedOnCurrentWorkplace:WorkplaceComplete", "IsLumberCalculationGenerated:LumberCalculation" })]
 	public string? CurrentStatus { get; set; }
 
 	[Column("Дата запуска", Order = 4, DisplayFormat = "dd.MM.yyyy", Sortable = true)]
@@ -72,7 +75,8 @@ public class OrderViewModel
 																		"IsEconom:Econom",
 																		"IsOnlyPaid:Paid",
 																		"IsTwoSidePaint:TwoSidePaint",
-																		"IsOnlyPlate:Plate" })]
+																		"IsOnlyPlate:Plate", 
+																		"IsLumberCalculationGenerated:LumberCalculation" })]
 	public string OrderFlags { get; } = string.Empty;
 
 	public bool IsOnlyPlate
@@ -85,6 +89,7 @@ public class OrderViewModel
 
 	public bool IsCompletedOnCurrentWorkplace { get; set; }
 
+	public bool IsLumberCalculationGenerated { get; set; }
 
 	public OrderViewModel() {}
 

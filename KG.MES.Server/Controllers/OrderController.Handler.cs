@@ -339,4 +339,42 @@ public partial class OrderController : BaseController
 
 		return Ok(new { success = true });
 	}
+
+	public async Task<IActionResult> GetLumberCalculationsHandler(int page, int limit)
+	{
+		var result = await orderService.GetLumberCalculationsAsync(page, limit);
+
+		Console.WriteLine($"Paginated items: {result.Data.Count}");
+		return Ok(result);
+	}
+
+	public async Task<IActionResult> GetLumberCalculationHandler(Guid id)
+	{
+		var result = await orderService.GetLumberCalculationAsync(id);
+		if (result == null)
+			return NotFound(new { error = "Lumber calculation not found" });
+		return Ok(result);
+	}
+
+	public async Task<IActionResult> CreateLumberCalculationHandler(CreateLumberCalculationRequestDto request)
+	{
+		try
+		{
+			var result = await orderService.CreateLumberCalculationAsync(request, CurrentUserId);
+			return Ok(result);
+		}
+		catch (ArgumentException ex)
+		{
+			return BadRequest(new { error = ex.Message });
+		}
+	}
+
+	public async Task<IActionResult> DeleteLumberCalculationHandler(Guid id)
+	{
+		var success = await orderService.DeleteLumberCalculationAsync(id);
+		if (!success)
+			return NotFound(new { error = "Lumber calculation not found" });
+
+		return Ok(new { success = true });
+	}
 }

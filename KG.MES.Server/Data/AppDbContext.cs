@@ -35,6 +35,9 @@ public class AppDbContext : DbContext
 	public DbSet<OrderNotification> OrderNotifications { get; set; }
 	public DbSet<OrderNotificationRead> OrderNotificationReads { get; set; }
 	public DbSet<OrderFavorite> OrderFavorites { get; set; }
+	public DbSet<LumberCalculation> LumberCalculations { get; set; }
+	public DbSet<LumberCalculationItem> LumberCalculationItems { get; set; }
+	public DbSet<LumberCalculationItemOrder> LumberCalculationItemOrders { get; set; }
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
@@ -331,6 +334,39 @@ public class AppDbContext : DbContext
 			.WithMany()
 			.HasForeignKey(f => f.OrderId)
 			.OnDelete(DeleteBehavior.Cascade);
+		// Lumber Calculations
+		modelBuilder.Entity<LumberCalculation>()
+			.HasOne(c => c.Creator)
+			.WithMany()
+			.HasForeignKey(c => c.CreatedBy)
+			.OnDelete(DeleteBehavior.SetNull);
+
+		modelBuilder.Entity<LumberCalculationItem>()
+			.HasOne(i => i.Calculation)
+			.WithMany(c => c.Items)
+			.HasForeignKey(i => i.CalculationId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<LumberCalculationItem>()
+			.HasIndex(i => i.CalculationId);
+
+		modelBuilder.Entity<LumberCalculationItemOrder>()
+			.HasKey(x => new { x.ItemId, x.OrderId });
+
+		modelBuilder.Entity<LumberCalculationItemOrder>()
+			.HasOne(x => x.Item)
+			.WithMany(i => i.ItemOrders)
+			.HasForeignKey(x => x.ItemId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<LumberCalculationItemOrder>()
+			.HasOne(x => x.Order)
+			.WithMany()
+			.HasForeignKey(x => x.OrderId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		modelBuilder.Entity<LumberCalculationItemOrder>()
+			.HasIndex(x => x.OrderId);
 
 		base.OnModelCreating(modelBuilder);
 	}

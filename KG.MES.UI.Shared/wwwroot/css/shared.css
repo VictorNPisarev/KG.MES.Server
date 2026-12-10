@@ -5,7 +5,6 @@
 @import 'stats.css';
 @import 'orderList.css';
 @import 'workplaces.css';
-@import 'orderIcons.css';
 @import 'login.css';
 @import 'admin.css';
 @import 'sortIcons.css';
@@ -14,6 +13,7 @@
 @import 'operationLogs.css';
 @import 'commercial.css';
 @import 'rowActions.css';
+@import 'orderIcons.css';
 
 .sticky-header {
 	position: sticky;

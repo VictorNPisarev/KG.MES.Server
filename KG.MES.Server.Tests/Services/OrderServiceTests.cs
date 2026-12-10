@@ -1283,4 +1283,462 @@ public class OrderServiceTests : IDisposable
 		result.Should().NotBeNull();
 		result.Should().BeEmpty();
 	}
+
+	// ====== Lumber Calculations (задания на брус) ======
+
+	[Fact]
+	public async Task CreateLumberCalculationAsync_ShouldCreateCalculationWithItemsAndOrderLinks()
+	{
+		// Arrange
+		var order1Id = Guid.NewGuid();
+		var order2Id = Guid.NewGuid();
+
+		_context.Orders.AddRange(
+			new Order { Id = order1Id, OrderNumber = "KLAES-101" },
+			new Order { Id = order2Id, OrderNumber = "KLAES-102" });
+		await _context.SaveChangesAsync();
+
+		var userId = Guid.NewGuid();
+		var request = new CreateLumberCalculationRequestDto
+		{
+			ProductionPeriodStart = new DateTime(2026, 1, 1),
+			ProductionPeriodEnd = new DateTime(2026, 1, 31),
+			Items =
+			[
+				new CreateLumberCalculationItemDto
+			{
+				SectionType = "Lumber",
+				Name = "78x82 со штапиком",
+				Thickness = 78,
+				Width = 82,
+				HasGlazingBead = true,
+				WoodType = "Сращённая",
+				IsSolidLamella = false,
+				TotalQuantity = 100m,
+				Unit = "м",
+				OrderNumbers = ["KLAES-101", "KLAES-102"]
+			},
+			new CreateLumberCalculationItemDto
+			{
+				SectionType = "GlazingBead",
+				Name = "Штапик 20x30",
+				Thickness = 20,
+				Width = 30,
+				HasGlazingBead = false,
+				WoodType = "Сращённая",
+				IsSolidLamella = false,
+				TotalQuantity = 50m,
+				Unit = "м",
+				OrderNumbers = ["KLAES-101"]
+			}
+			]
+		};
+
+		// Act
+		var result = await _service.CreateLumberCalculationAsync(request, userId);
+
+		// Assert
+		result.Should().NotBeNull();
+		result.Id.Should().NotBeEmpty();
+		result.CreatedBy.Should().Be(userId);
+		result.ProductionPeriodStart.Should().Be(new DateTime(2026, 1, 1));
+		result.ProductionPeriodEnd.Should().Be(new DateTime(2026, 1, 31));
+		result.Items.Should().HaveCount(2);
+
+		// Позиция 1 — связана с двумя заказами
+		var item1 = result.Items.First(i => i.SectionType == "Lumber");
+		item1.TotalQuantity.Should().Be(100m);
+		item1.OrderIds.Should().HaveCount(2);
+		item1.OrderNumbers.Should().BeEquivalentTo(["KLAES-101", "KLAES-102"]);
+
+		// Позиция 2 — связана с одним заказом
+		var item2 = result.Items.First(i => i.SectionType == "GlazingBead");
+		item2.TotalQuantity.Should().Be(50m);
+		item2.OrderIds.Should().ContainSingle();
+		item2.OrderNumbers.Should().BeEquivalentTo(["KLAES-101"]);
+
+		// В БД — 1 документ, 2 позиции, 3 связи
+		(await _context.LumberCalculations.CountAsync()).Should().Be(1);
+		(await _context.LumberCalculationItems.CountAsync()).Should().Be(2);
+		(await _context.LumberCalculationItemOrders.CountAsync()).Should().Be(3);
+	}
+
+	[Fact]
+	public async Task CreateLumberCalculationAsync_WhenOrderNumberNotFound_ShouldSkipLinkButSaveItem()
+	{
+		// Arrange
+		var order1Id = Guid.NewGuid();
+		_context.Orders.Add(new Order { Id = order1Id, OrderNumber = "EXISTING-001" });
+		await _context.SaveChangesAsync();
+
+		var request = new CreateLumberCalculationRequestDto
+		{
+			Items =
+			[
+				new CreateLumberCalculationItemDto
+			{
+				SectionType = "Lumber",
+				Thickness = 78,
+				Width = 82,
+				TotalQuantity = 10m,
+				OrderNumbers = ["EXISTING-001", "NON-EXISTENT-999"]
+			}
+			]
+		};
+
+		// Act
+		var result = await _service.CreateLumberCalculationAsync(request, null);
+
+		// Assert
+		result.Items.Should().HaveCount(1);
+		result.Items[0].OrderIds.Should().HaveCount(1);          // только существующий
+		result.Items[0].OrderNumbers.Should().BeEquivalentTo(["EXISTING-001"]);
+
+		(await _context.LumberCalculationItems.CountAsync()).Should().Be(1);
+		(await _context.LumberCalculationItemOrders.CountAsync()).Should().Be(1);
+	}
+
+	[Fact]
+	public async Task CreateLumberCalculationAsync_WithEmptyItems_ShouldThrow()
+	{
+		// Arrange
+		var request = new CreateLumberCalculationRequestDto { Items = [] };
+
+		// Act + Assert
+		var act = async () => await _service.CreateLumberCalculationAsync(request, null);
+		await act.Should().ThrowAsync<ArgumentException>();
+	}
+
+	[Fact]
+	public async Task GetLumberCalculationAsync_ShouldReturnCalculationWithDetails()
+	{
+		// Arrange
+		var order1Id = Guid.NewGuid();
+		_context.Orders.Add(new Order { Id = order1Id, OrderNumber = "DETAIL-001" });
+		await _context.SaveChangesAsync();
+
+		var userId = Guid.NewGuid();
+		var userName = "Иван Петров";
+		_context.Users.Add(new User
+		{
+			Id = userId,
+			Email = "ivan@test.com",
+			Name = userName,
+			IsActive = true
+		});
+		await _context.SaveChangesAsync();
+
+		var created = await _service.CreateLumberCalculationAsync(new CreateLumberCalculationRequestDto
+		{
+			ProductionPeriodStart = new DateTime(2026, 2, 1),
+			Items =
+			[
+				new CreateLumberCalculationItemDto
+			{
+				SectionType = "Lumber",
+				Name = "78x82",
+				Thickness = 78,
+				Width = 82,
+				TotalQuantity = 25m,
+				OrderNumbers = ["DETAIL-001"]
+			}
+			]
+		}, userId);
+
+		// Act
+		var result = await _service.GetLumberCalculationAsync(created.Id);
+
+		// Assert
+		result.Should().NotBeNull();
+		result!.Id.Should().Be(created.Id);
+		result.CreatedBy.Should().Be(userId);
+		result.CreatedByName.Should().Be(userName);
+		result.Items.Should().HaveCount(1);
+		result.Items[0].OrderNumbers.Should().BeEquivalentTo(["DETAIL-001"]);
+	}
+
+	[Fact]
+	public async Task GetLumberCalculationAsync_WhenNotFound_ShouldReturnNull()
+	{
+		// Act
+		var result = await _service.GetLumberCalculationAsync(Guid.NewGuid());
+
+		// Assert
+		result.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task GetLumberCalculationsAsync_ShouldReturnPaginatedListWithAggregates()
+	{
+		// Arrange
+		var order1Id = Guid.NewGuid();
+		var order2Id = Guid.NewGuid();
+		_context.Orders.AddRange(
+			new Order { Id = order1Id, OrderNumber = "AGG-001" },
+			new Order { Id = order2Id, OrderNumber = "AGG-002" });
+		await _context.SaveChangesAsync();
+
+		// Создаём два документа
+		await _service.CreateLumberCalculationAsync(new CreateLumberCalculationRequestDto
+		{
+			Items =
+			[
+				new CreateLumberCalculationItemDto
+			{
+				SectionType = "Lumber", Thickness = 78, Width = 82, TotalQuantity = 10m,
+				OrderNumbers = ["AGG-001"]
+			}
+			]
+		}, null);
+
+		await _service.CreateLumberCalculationAsync(new CreateLumberCalculationRequestDto
+		{
+			Items =
+			[
+				new CreateLumberCalculationItemDto
+			{
+				SectionType = "Lumber", Thickness = 78, Width = 82, TotalQuantity = 20m,
+				OrderNumbers = ["AGG-002"]
+			}
+			]
+		}, null);
+
+		// Act
+		var result = await _service.GetLumberCalculationsAsync(1, 10);
+
+		// Assert
+		result.Data.Should().HaveCount(2);
+		result.Pagination.Total.Should().Be(2);
+
+		// Сортировка по CreatedAt desc — оба документа созданы почти одновременно.
+		// Проверяем агрегаты для каждого.
+		result.Data.All(d => d.ItemsCount == 1).Should().BeTrue();
+		result.Data.All(d => d.OrdersCount == 1).Should().BeTrue();
+		result.Data.Sum(d => d.TotalQuantity).Should().Be(30m);
+	}
+
+	[Fact]
+	public async Task DeleteLumberCalculationAsync_ShouldRemoveCalculationAndItems()
+	{
+		// Arrange
+		var order1Id = Guid.NewGuid();
+		_context.Orders.Add(new Order { Id = order1Id, OrderNumber = "DEL-001" });
+		await _context.SaveChangesAsync();
+
+		var created = await _service.CreateLumberCalculationAsync(new CreateLumberCalculationRequestDto
+		{
+			Items =
+			[
+				new CreateLumberCalculationItemDto
+			{
+				SectionType = "Lumber", Thickness = 78, Width = 82, TotalQuantity = 10m,
+				OrderNumbers = ["DEL-001"]
+			}
+			]
+		}, null);
+
+		// Act
+		var result = await _service.DeleteLumberCalculationAsync(created.Id);
+
+		// Assert
+		result.Should().BeTrue();
+
+		(await _context.LumberCalculations.CountAsync()).Should().Be(0);
+		(await _context.LumberCalculationItems.CountAsync()).Should().Be(0);
+		(await _context.LumberCalculationItemOrders.CountAsync()).Should().Be(0);
+	}
+
+	[Fact]
+	public async Task DeleteLumberCalculationAsync_WhenNotFound_ShouldReturnFalse()
+	{
+		// Act
+		var result = await _service.DeleteLumberCalculationAsync(Guid.NewGuid());
+
+		// Assert
+		result.Should().BeFalse();
+	}
+
+	// ====== SandingStarted (уведомление при переходе SANDING → Active) ======
+
+	[Fact]
+	public async Task UpdateStatusAsync_WhenSandingGoesActive_ShouldPublishSandingStarted()
+	{
+		// Arrange
+		var productionOrderId = Guid.NewGuid();
+		var orderId = Guid.NewGuid();
+		var sandingWorkplaceId = Guid.NewGuid();
+		var sandingEventId = Guid.NewGuid();
+		var roleId = Guid.NewGuid();
+
+		_context.Orders.Add(new Order { Id = orderId, OrderNumber = "SAND-001" });
+		_context.ProductionOrders.Add(new ProductionOrder
+		{
+			Id = productionOrderId,
+			OrderId = orderId
+		});
+		_context.Workplaces.Add(new Workplace
+		{
+			Id = sandingWorkplaceId,
+			Name = "Шлифовка",
+			Code = "SANDING",
+			IsWorkplace = true
+		});
+		_context.NotificationEvents.Add(new NotificationEvent
+		{
+			Id = sandingEventId,
+			EventCode = "SANDING_STARTED",
+			Description = "Заказ взят в работу на шлифовке"
+		});
+		_context.NotificationSubscriptions.Add(new NotificationSubscription
+		{
+			Id = Guid.NewGuid(),
+			EventId = sandingEventId,
+			RoleId = roleId,
+			Severity = "Info",
+			IsActive = true,
+			CreatedAt = DateTime.UtcNow
+		});
+		_context.OrderFootprints.Add(new OrderFootprint
+		{
+			Id = Guid.NewGuid(),
+			ProductionOrderId = productionOrderId,
+			WorkplaceId = sandingWorkplaceId,
+			Status = "pending",
+			CreatedAt = DateTime.UtcNow,
+			UpdatedAt = DateTime.UtcNow
+		});
+		await _context.SaveChangesAsync();
+
+		(await _context.OrderNotifications.CountAsync()).Should().Be(0);
+
+		// Act — через публичный API (BeginOrderWorkplaceAsync создаёт путь + активирует)
+		await _service.BeginOrderWorkplaceAsync(
+			productionOrderId, sandingWorkplaceId, Guid.NewGuid(), "Старт шлифовки", "Test");
+
+		// Assert
+		var notifications = await _context.OrderNotifications.ToListAsync();
+		notifications.Should().HaveCount(1);
+
+		var n = notifications[0];
+		n.OrderId.Should().Be(orderId);
+		n.EventId.Should().Be(sandingEventId);
+		n.RoleId.Should().Be(roleId);
+		n.Severity.Should().Be("Info");
+	}
+
+	[Fact]
+	public async Task UpdateStatusAsync_WhenNonSandingWorkplaceGoesActive_ShouldNotPublishSandingStarted()
+	{
+		// Arrange
+		var productionOrderId = Guid.NewGuid();
+		var orderId = Guid.NewGuid();
+		var assemblyWorkplaceId = Guid.NewGuid();
+		var sandingEventId = Guid.NewGuid();
+
+		_context.Orders.Add(new Order { Id = orderId, OrderNumber = "SAND-NEG-001" });
+		_context.ProductionOrders.Add(new ProductionOrder
+		{
+			Id = productionOrderId,
+			OrderId = orderId
+		});
+		_context.Workplaces.Add(new Workplace
+		{
+			Id = assemblyWorkplaceId,
+			Name = "Сборка",
+			Code = "ASSEMBLY",
+			IsWorkplace = true
+		});
+		_context.NotificationEvents.Add(new NotificationEvent
+		{
+			Id = sandingEventId,
+			EventCode = "SANDING_STARTED",
+			Description = "Заказ взят в работу на шлифовке"
+		});
+		_context.NotificationSubscriptions.Add(new NotificationSubscription
+		{
+			Id = Guid.NewGuid(),
+			EventId = sandingEventId,
+			RoleId = Guid.NewGuid(),
+			Severity = "Info",
+			IsActive = true,
+			CreatedAt = DateTime.UtcNow
+		});
+		_context.OrderFootprints.Add(new OrderFootprint
+		{
+			Id = Guid.NewGuid(),
+			ProductionOrderId = productionOrderId,
+			WorkplaceId = assemblyWorkplaceId,
+			Status = "pending",
+			CreatedAt = DateTime.UtcNow,
+			UpdatedAt = DateTime.UtcNow
+		});
+		await _context.SaveChangesAsync();
+
+		// Act
+		await _service.BeginOrderWorkplaceAsync(
+			productionOrderId, assemblyWorkplaceId, Guid.NewGuid(), "Старт сборки", "Test");
+
+		// Assert
+		(await _context.OrderNotifications.CountAsync()).Should().Be(0);
+	}
+
+	[Fact]
+	public async Task UpdateStatusAsync_WhenSandingCompletes_ShouldNotPublishSandingStarted()
+	{
+		// Arrange
+		var productionOrderId = Guid.NewGuid();
+		var orderId = Guid.NewGuid();
+		var sandingWorkplaceId = Guid.NewGuid();
+		var sandingEventId = Guid.NewGuid();
+
+		_context.Orders.Add(new Order { Id = orderId, OrderNumber = "SAND-COMP-001" });
+		_context.ProductionOrders.Add(new ProductionOrder
+		{
+			Id = productionOrderId,
+			OrderId = orderId,
+			CurrentWorkplaceId = sandingWorkplaceId
+		});
+		_context.Workplaces.Add(new Workplace
+		{
+			Id = sandingWorkplaceId,
+			Name = "Шлифовка",
+			Code = "SANDING",
+			IsWorkplace = true
+		});
+		_context.NotificationEvents.Add(new NotificationEvent
+		{
+			Id = sandingEventId,
+			EventCode = "SANDING_STARTED",
+			Description = "Заказ взят в работу на шлифовке"
+		});
+		_context.NotificationSubscriptions.Add(new NotificationSubscription
+		{
+			Id = Guid.NewGuid(),
+			EventId = sandingEventId,
+			RoleId = Guid.NewGuid(),
+			Severity = "Info",
+			IsActive = true,
+			CreatedAt = DateTime.UtcNow
+		});
+		_context.OrderFootprints.Add(new OrderFootprint
+		{
+			Id = Guid.NewGuid(),
+			ProductionOrderId = productionOrderId,
+			WorkplaceId = sandingWorkplaceId,
+			Status = "active",
+			CreatedAt = DateTime.UtcNow,
+			UpdatedAt = DateTime.UtcNow
+		});
+		await _context.SaveChangesAsync();
+
+		// Act — завершаем шлифовку (Completed, не Active)
+		await _service.CompleteOrderWorkplaceAsync(
+			productionOrderId, sandingWorkplaceId, Guid.NewGuid(), "Завершено", "Test");
+
+		// Assert — SANDING_STARTED не должен создаться (правило только для Active)
+		var notifications = await _context.OrderNotifications
+			.Where(n => n.EventId == sandingEventId)
+			.ToListAsync();
+		notifications.Should().BeEmpty();
+	}
 }

@@ -84,6 +84,8 @@ public class MastersOrderViewModel
 
 	public bool IsCompletedOnCurrentWorkplace { get; set; }
 
+	public bool IsLumberCalculationGenerated { get; set; }
+
 	public MastersOrderViewModel () {}
 
 	public MastersOrderViewModel (MastersOrderDto mastersOrderDto)

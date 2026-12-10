@@ -770,15 +770,15 @@ public class ProductionApiService : AuthorizedApiService
 		}
 	}
 
-	public async Task<bool> UpdateOrderTraceAsync(Guid productionOrderId, Guid workplaceId, string status, string? notes = null)
+	public async Task<bool> UpdateOrderTraceAsync(Guid productionOrderId, Guid workplaceId, Guid? userId, string status, string? notes = null)
 	{
 		try
 		{
 			EnsureAuthorization();
 
 			var url = $"{BaseUrl}/traces/{productionOrderId}/workplace/{workplaceId}";
-			//var body = new { status, userId, notes };
-			var body = new {status};
+			var body = new SetFootprintStatusRequestDto { Status = status, UserId = userId, Notes = notes };
+			//var body = new {status};
 
 			var response = await httpClient.PutAsJsonAsync(url, body);
 			return response.IsSuccessStatusCode;
@@ -1217,6 +1217,95 @@ public class ProductionApiService : AuthorizedApiService
 		catch (Exception ex)
 		{
 			logger.LogError(ex, "Error removing favorite for order {OrderId}", orderId);
+			return false;
+		}
+	}
+
+	// ====== Lumber Calculations (задания на брус) ======
+
+	/// <summary>
+	/// Создать задание на брус (документ + позиции + связи с заказами).
+	/// </summary>
+	public async Task<LumberCalculationDto?> CreateLumberCalculationAsync(CreateLumberCalculationRequestDto request)
+	{
+		try
+		{
+			EnsureAuthorization();
+
+			var response = await httpClient.PostAsJsonAsync(
+				$"{BaseUrl}/orders/lumber-calculations", request);
+
+			if (!response.IsSuccessStatusCode)
+			{
+				var error = await response.Content.ReadAsStringAsync();
+				logger.LogWarning("CreateLumberCalculation failed: {Status} {Error}", response.StatusCode, error);
+				return null;
+			}
+
+			return await response.Content.ReadFromJsonAsync<LumberCalculationDto>(jsonOptions);
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error creating lumber calculation");
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Список заданий на брус (с пагинацией).
+	/// </summary>
+	public async Task<PaginatedResponse<LumberCalculationListItemDto>> GetLumberCalculationsAsync(
+		int page = 1, int limit = 20)
+	{
+		try
+		{
+			EnsureAuthorization();
+
+			var url = $"{BaseUrl}/orders/lumber-calculations?page={page}&limit={limit}";
+			return await httpClient.GetFromJsonAsync<PaginatedResponse<LumberCalculationListItemDto>>(url, jsonOptions)
+				?? new PaginatedResponse<LumberCalculationListItemDto>();
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error fetching lumber calculations");
+			return new PaginatedResponse<LumberCalculationListItemDto>();
+		}
+	}
+
+	/// <summary>
+	/// Задание на брус по Id (с позициями).
+	/// </summary>
+	public async Task<LumberCalculationDto?> GetLumberCalculationAsync(Guid id)
+	{
+		try
+		{
+			EnsureAuthorization();
+
+			return await httpClient.GetFromJsonAsync<LumberCalculationDto>(
+				$"{BaseUrl}/orders/lumber-calculations/{id}", jsonOptions);
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error fetching lumber calculation {Id}", id);
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Удалить задание на брус.
+	/// </summary>
+	public async Task<bool> DeleteLumberCalculationAsync(Guid id)
+	{
+		try
+		{
+			EnsureAuthorization();
+
+			var response = await httpClient.DeleteAsync($"{BaseUrl}/orders/lumber-calculations/{id}");
+			return response.IsSuccessStatusCode;
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error deleting lumber calculation {Id}", id);
 			return false;
 		}
 	}
