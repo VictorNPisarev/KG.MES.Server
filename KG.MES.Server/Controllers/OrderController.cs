@@ -59,6 +59,11 @@ public partial class OrderController : BaseController
 	[HttpPost("orders/{orderId}/favorite")]
 	public Task<IActionResult> AddFavorite(Guid orderId) => AddFavoriteHandler(orderId);
 
+	// POST: api/orders/lumber-calculations
+	[HttpPost("orders/lumber-calculations")]
+	public Task<IActionResult> CreateLumberCalculation([FromBody] CreateLumberCalculationRequestDto request)
+		=> CreateLumberCalculationHandler(request);
+
 	#endregion POST
 
 
@@ -130,6 +135,16 @@ public partial class OrderController : BaseController
 	[HttpGet("orders/{identifier}")]
 	public Task<IActionResult> GetOrderByIdentifier(string identifier) => GetOrderByIdentifierHandler(identifier);
 
+	// GET: api/orders/lumber-calculations
+	[HttpGet("orders/lumber-calculations")]
+	public Task<IActionResult> GetLumberCalculations([FromQuery] int page = 1, [FromQuery] int limit = 50)
+		=> GetLumberCalculationsHandler(page, limit);
+
+	// GET: api/orders/lumber-calculations/{id}
+	[HttpGet("orders/lumber-calculations/{id}")]
+	public Task<IActionResult> GetLumberCalculation(Guid id)
+		=> GetLumberCalculationHandler(id);
+
 	#endregion GET
 
 
@@ -172,6 +187,11 @@ public partial class OrderController : BaseController
 	// DELETE: api/orders/{orderId}/favorite
 	[HttpDelete("orders/{orderId}/favorite")]
 	public Task<IActionResult> RemoveFavorite(Guid orderId) => RemoveFavoriteHandler(orderId);
+
+	// DELETE: api/orders/lumber-calculations/{id}
+	[HttpDelete("orders/lumber-calculations/{id}")]
+	public Task<IActionResult> DeleteLumberCalculation(Guid id)
+		=> DeleteLumberCalculationHandler(id);
 
 	#endregion DELETE
 }

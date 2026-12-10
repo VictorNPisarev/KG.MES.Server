@@ -69,4 +69,7 @@ public class OrderDetailDto
 
 	[JsonPropertyName("rtm_date")]
 	public DateTime? RtmDate { get; set; }
+
+	[JsonPropertyName("is_lumber_calculation_generated")]
+	public bool IsLumberCalculationGenerated { get; set; }
 }

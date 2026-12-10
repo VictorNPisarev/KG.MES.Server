@@ -19,5 +19,9 @@ public enum NotificationEventType
 
 	[EventCode("SUPPLY_COMPLETE")]
 	[Description("Все позиции снабжения получены")]
-	SupplyComplete
+	SupplyComplete,
+
+	[EventCode("SANDING_STARTED")]
+	[Description("Заказ взят в работу на шлифовке")]
+	SandingStarted
 }

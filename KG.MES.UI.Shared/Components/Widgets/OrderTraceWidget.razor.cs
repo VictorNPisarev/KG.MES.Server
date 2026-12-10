@@ -123,6 +123,7 @@ public partial class OrderTraceWidget : ComponentBase, ISavableWidget
 				await ApiService.UpdateOrderTraceAsync(
 					orderTrace.ProductionOrderId!,
 					wp.WorkplaceId,
+					Session.User?.Id,
 					wp.Status
 				);
 			}

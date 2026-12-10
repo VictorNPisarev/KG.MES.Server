@@ -11,6 +11,7 @@ using KG.MES.Shared.Common.Extensions;
 using KG.MES.Shared.Model.Enums;
 using KG.MES.Server.Hubs;
 using KG.MES.Server.Services.Interfaces;
+using Microsoft.VisualBasic;
 
 namespace KG.MES.Server.Services;
 
@@ -56,7 +57,9 @@ public partial class OrderService : IOrderService
 				Lumber = x.po.Lumber,
 				GlazingBead = x.po.GlazingBead,
 				IsTwoSidePaint = x.po.IsTwoSidePaint,
-				Machine = x.po.Machine
+				Machine = x.po.Machine,
+				IsLumberCalculationGenerated = context.LumberCalculationItemOrders
+					.Any(l => l.OrderId == x.o.Id)
 			});
 	}
 
@@ -239,7 +242,10 @@ public partial class OrderService : IOrderService
 					? context.OrderFavorites
 						.Any(f => f.OrderId == o.Id && f.UserId == currentUserId)
 					: false,
-				IsCompletedOnCurrentWorkplace = o.IsCompletedOnCurrentWorkplace
+				IsCompletedOnCurrentWorkplace = o.IsCompletedOnCurrentWorkplace,
+				IsLumberCalculationGenerated = o.IsLumberCalculationGenerated
+				//IsLumberCalculationGenerated = context.LumberCalculationItemOrders
+				//	.Any(x => x.OrderId == o.Id)
 			})
 			.ToListAsync();
 
@@ -601,7 +607,9 @@ public partial class OrderService : IOrderService
 					CurrentStatus = x.w.Name,
 					Machine = x.po.Machine,
 					RtmDate = x.o.RtmDate,
-					IsCompletedOnCurrentWorkplace = x.w.IsWorkplace && fp != null && fp.Status == "completed"
+					IsCompletedOnCurrentWorkplace = x.w.IsWorkplace && fp != null && fp.Status == "completed",
+					IsLumberCalculationGenerated = x.w.Code == WorkplaceCodes.None && context.LumberCalculationItemOrders
+					.Any(c => c.OrderId == x.o.Id)
 				});
 	}
 
@@ -947,6 +955,21 @@ public partial class OrderService : IOrderService
 		// Помечаем IsFavorite = true (все они из избранного)
 		foreach (var order in result)
 			order.IsFavorite = true;
+
+		// Отметка о включении заказа в задание на брус
+		if (result.Count > 0)
+		{
+			var orderIds = result.Select(o => o.Id).ToList();
+			var lumberGeneratedOrderIds = await context.LumberCalculationItemOrders
+				.Where(x => orderIds.Contains(x.OrderId))
+				.Select(x => x.OrderId)
+				.Distinct()
+				.ToListAsync();
+
+			var lumberSet = lumberGeneratedOrderIds.ToHashSet();
+			foreach (var order in result)
+				order.IsLumberCalculationGenerated = lumberSet.Contains(order.Id);
+		}
 
 		// Конвертация времени
 		foreach (var order in result)

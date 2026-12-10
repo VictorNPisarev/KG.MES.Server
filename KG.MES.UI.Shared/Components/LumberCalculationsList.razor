@@ -1,0 +1,141 @@
+	<PageTitle>Задания на брус</PageTitle>
+
+	<div class="container-fluid py-4">
+		<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+			<div>
+				<h2 class="display-6 mb-1">
+					<i class="bi bi-list-ul"></i> Задания на брус
+				</h2>
+				@*<p class="text-muted mb-0">
+					@(string.IsNullOrEmpty(debugMessage)
+						? "Список сохранённых документов расчёта заготовки бруса"
+						: debugMessage)
+				</p>*@
+			</div>
+
+			<div class="d-flex flex-wrap gap-2">
+				<NavLink href="lumber-calculation" class="btn btn-outline-primary">
+					<i class="bi bi-arrow-left me-1"></i> К расчёту
+				</NavLink>
+			</div>
+		</div>
+
+		@if (isLoading)
+		{
+			<div class="text-center py-5">
+				<div class="spinner-border text-primary" role="status"></div>
+				<p class="text-muted mt-2">Загружаем задания…</p>
+			</div>
+		}
+		else if (calculations.Data.Count == 0)
+		{
+			<div class="card shadow-sm">
+				<div class="card-body text-center py-5">
+					<i class="bi bi-inbox display-1 text-muted"></i>
+					<h5 class="text-muted mt-3">Нет сохранённых заданий</h5>
+					<p class="text-muted">Сформируйте задание на странице расчёта и нажмите «Сохранить задание»</p>
+					<NavLink href="lumber-calculation" class="btn btn-outline-primary">
+						<i class="bi bi-rulers me-1"></i> К расчёту
+					</NavLink>
+				</div>
+			</div>
+		}
+		else
+		{
+			<div class="card shadow-sm">
+				<div class="table-responsive">
+					<table class="table table-hover align-middle mb-0">
+						<thead class="table-light">
+							<tr>
+								<th style="width: 60px;">#</th>
+								<th>Период</th>
+								<th>Создано</th>
+								<th>Автор</th>
+								<th class="text-center">Позиций</th>
+								<th class="text-end">Всего, м</th>
+								<th class="text-center">Заказов</th>
+								<th style="width: 100px;"></th>
+							</tr>
+						</thead>
+						<tbody>
+							@{
+								var rowNumber = (calculations.Page - 1) * calculations.Limit + 1;
+							}
+							@foreach (var item in calculations.Data)
+							{
+								<tr>
+									<td class="text-muted">@rowNumber</td>
+									<td>@FormatPeriod(item)</td>
+									<td>@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+									<td>@(item.CreatedByName ?? "—")</td>
+									<td class="text-center">
+										<span class="badge bg-secondary">@item.ItemsCount</span>
+									</td>
+									<td class="text-end fw-bold">@item.TotalQuantity.ToString("0.##")</td>
+									<td class="text-center">
+										<span class="badge bg-info text-dark">@item.OrdersCount</span>
+									</td>
+									<td>
+										<button class="btn btn-sm btn-outline-primary" @onclick="() => OpenCalculation(item.Id)"
+											title="Открыть">
+											<i class="bi bi-eye"></i>
+										</button>
+									</td>
+								</tr>
+								rowNumber++;
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			@* Пагинация *@
+			<div class="d-flex justify-content-between align-items-center mt-3">
+				<div class="text-muted">
+					Показано @((calculations.Page - 1) * calculations.Limit + 1)-@(Math.Min(calculations.Page *
+									calculations.Limit, calculations.Total)) из @calculations.Total
+				</div>
+
+				<nav>
+					<ul class="pagination mb-0">
+						<li class="page-item @(calculations.HasPreviousPage ? "" : "disabled")">
+							<button class="page-link" @onclick="() => GoToPage(1)"
+								disabled="@(!calculations.HasPreviousPage)">
+								<i class="bi bi-chevron-double-left"></i>
+							</button>
+						</li>
+						<li class="page-item @(calculations.HasPreviousPage ? "" : "disabled")">
+							<button class="page-link" @onclick="() => GoToPage(calculations.Page - 1)"
+								disabled="@(!calculations.HasPreviousPage)">
+								<i class="bi bi-chevron-left"></i>
+							</button>
+						</li>
+
+						@foreach (var pageNum in GetPageNumbers())
+						{
+							<li class="page-item @(pageNum == calculations.Page ? "active" : "")">
+								<button class="page-link" @onclick="() => GoToPage(pageNum)">@pageNum</button>
+							</li>
+						}
+
+						<li class="page-item @(calculations.HasNextPage ? "" : "disabled")">
+							<button class="page-link" @onclick="() => GoToPage(calculations.Page + 1)"
+								disabled="@(!calculations.HasNextPage)">
+								<i class="bi bi-chevron-right"></i>
+							</button>
+						</li>
+						<li class="page-item @(calculations.HasNextPage ? "" : "disabled")">
+							<button class="page-link" @onclick="() => GoToPage(calculations.TotalPages)"
+								disabled="@(!calculations.HasNextPage)">
+								<i class="bi bi-chevron-double-right"></i>
+							</button>
+						</li>
+					</ul>
+				</nav>
+			</div>
+		}
+	</div>
+	@if (selectedCalculationId.HasValue)
+	{
+		<LumberCalculationDetails CalculationId="selectedCalculationId.Value" OnClose="CloseCalculation" />
+	}
