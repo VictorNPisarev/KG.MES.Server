@@ -772,7 +772,13 @@ public partial class OrderListView<TListItem, TCardItem, TListItemDto, TCardDto>
 				.ToList();
 
 			if (!convertedValues.Any())
+			{
+				debugMessage += "convertedValues empty";
 				continue;
+			}
+
+			foreach (var v in convertedValues)
+				debugMessage += $"Filter value: {v?.ToString()} \r\n";
 
 			var filterCondition = new FilterCondition ();
 			
@@ -781,11 +787,9 @@ public partial class OrderListView<TListItem, TCardItem, TListItemDto, TCardDto>
 			filterCondition.Operator = FilterOperators.In;
 
 			// Если фильтр по строке с одним значением — используем Contains
-			if (prop.PropertyType == typeof(string) && convertedValues.Count == 1)
+			if (prop.PropertyType == typeof(string) && col.PropertyName.ToLower() == "machine")// && convertedValues.Count == 1)
 			{
-				filterCondition.Operator = FilterOperators.Contains;
-				filterCondition.Value = convertedValues.First();
-				//filterCondition.Values = null; // для Contains используем Value, не Values
+				filterCondition.Values = convertedValues.Select(v => v?.ToString() ?? string.Empty).Cast<object>().ToList();
 			}
 
 			filters.Add(filterCondition);
@@ -795,7 +799,7 @@ public partial class OrderListView<TListItem, TCardItem, TListItemDto, TCardDto>
 	}
 
 	/// <summary>
-	/// Определяет оператор фильтрации по типу свойства
+	/// Определяет оператор фильтрации по типу свойстваs
 	/// </summary>
 	private string GetOperatorForProperty(PropertyInfo prop)
 	{
