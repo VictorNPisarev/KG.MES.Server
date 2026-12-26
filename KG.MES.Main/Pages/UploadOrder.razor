@@ -1,6 +1,7 @@
 @page "/upload"
+@using KG.MES.Shared.Constants
 
-<AuthorizedPage>
+<AuthorizedPage Roles=@RoleCodes.Admin>
 	<div class="container-fluid py-4">
 		<!-- Заголовок и кнопки -->
 		<div class="row mb-4">

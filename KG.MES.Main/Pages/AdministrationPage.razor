@@ -1,6 +1,7 @@
 @page "/admin"
+@using KG.MES.Shared.Constants
 @using Microsoft.AspNetCore.Authorization
 
-<AuthorizedPage>
+<AuthorizedPage Roles=@RoleCodes.Admin>
 	<AdminPage Config="@Config" />
 </AuthorizedPage>

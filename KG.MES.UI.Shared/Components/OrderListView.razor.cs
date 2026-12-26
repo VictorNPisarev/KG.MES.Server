@@ -89,7 +89,7 @@ public partial class OrderListView<TListItem, TCardItem, TListItemDto, TCardDto>
 	private static int _instanceCounter = 0;
 	private int _myInstanceId;
 
-	private bool IsAdmin => Session.User?.RoleName == "Admin";
+	private bool IsAdmin => Session.User?.RoleCode == RoleCodes.Admin;
 
 	private IconInfo testIcon = new IconInfo
 	{

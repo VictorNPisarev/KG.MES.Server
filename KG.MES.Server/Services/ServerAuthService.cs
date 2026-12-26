@@ -148,7 +148,7 @@ public class ServerAuthService : IAuthService
 			user.Id,
 			user.Email,
 			user.RoleId ?? Guid.Empty,
-			user.Role?.Name ?? "user"
+			user.Role?.Code ?? "USER"
 		);
 
 		logger.LogInformation("User {Email} logged in successfully", request.Email);
@@ -190,7 +190,7 @@ public class ServerAuthService : IAuthService
 				Email = user.Email,
 				Name = user.Name,
 				RoleId = user.RoleId,
-				RoleName = user.Role?.Name,
+				RoleName = user.Role?.Description,//user.Role?.Name,
 				RoleLevel = user.Role?.Level ?? 10,
 				RoleCode = user.Role?.Code,
 				IsPasswordSet = user.IsPasswordSet
@@ -243,7 +243,7 @@ public class ServerAuthService : IAuthService
 			user.Id,
 			user.Email,
 			user.RoleId ?? Guid.Empty,
-			user.Role?.Name ?? "user"
+			user.Role?.Code ?? "USER"
 		);
 
 		// 4. Обновляем Refresh-токен (опционально: продлеваем или выдаём новый)
@@ -261,7 +261,7 @@ public class ServerAuthService : IAuthService
 				Email = user.Email,
 				Name = user.Name,
 				RoleId = user.RoleId,
-				RoleName = user.Role?.Name,
+				RoleName = user.Role?.Description,//user.Role?.Name,
 				RoleLevel = user.Role?.Level ?? 10,
 				RoleCode = user.Role?.Code,
 				IsPasswordSet = user.IsPasswordSet

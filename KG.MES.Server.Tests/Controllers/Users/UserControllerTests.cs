@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using KG.MES.Server.Tests.Helpers;
+using KG.MES.Shared.Constants;
 
 namespace KG.MES.Shared.Tests.Controllers.Users;
 
@@ -30,7 +31,7 @@ public class UsersControllerTests : TestBase
 		User? createdUser = null;
 
 		BuildTestData(builder => builder
-			.WithRole(r => { r.Name = "Middle"; r.Level = 10; createdRole = r; })
+			.WithRole(r => { r.Name = "User"; r.Level = 10; createdRole = r; r.Code = RoleCodes.User; })
 			.WithUser(u => { u.Email = "test@example.com"; u.Name = "Тест"; createdUser = u; 
 			}));
 
@@ -45,7 +46,7 @@ public class UsersControllerTests : TestBase
 
 		json.RootElement.GetProperty("email").GetString().Should().Be("test@example.com");
 		json.RootElement.GetProperty("name").GetString().Should().Be("Тест");
-		json.RootElement.GetProperty("role_name").GetString().Should().Be("Middle");
+		json.RootElement.GetProperty("role_code").GetString().Should().Be(RoleCodes.User);
 		json.RootElement.GetProperty("role_level").GetInt32().Should().Be(10);
 
 		json.RootElement.EnumerateObject().Select(p => p.Name).Should()

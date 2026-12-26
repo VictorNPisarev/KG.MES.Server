@@ -309,3 +309,11 @@ h1:focus, h2:focus, h3:focus, h4:focus, h5:focus, h6:focus, p:focus, div:focus, 
 	overflow-y: auto;
 	max-height: calc(100vh - 250px); /* Ограничение по высоте экрана */
 }
+
+.sticky-tr th {
+	position: sticky;
+	top: -24px;
+	z-index: 1000;
+	background-color: lightgray;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}

@@ -1,0 +1,635 @@
+<div class="container-fluid py-4">
+	<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+		<div>
+			<h2 class="display-6 mb-1">
+				<i class="bi bi-window-stack"></i> Калькулятор стеклопакетов
+			</h2>
+			<p class="text-muted mb-0">
+				Проверка допустимых формул и рекомендации по габаритам
+			</p>
+		</div>
+	</div>
+
+	<ul class="nav nav-tabs mb-3">
+		<li class="nav-item">
+			<button class="nav-link @(activeTab == "maxdim" ? "active fw-semibold" : "")"
+				@onclick='() => activeTab = "maxdim"'>
+				<i class="bi bi-arrows-angle-expand me-1"></i>
+				Макс. габариты
+			</button>
+		</li>
+		<li class="nav-item">
+			<button class="nav-link @(activeTab == "recommend" ? "active fw-semibold" : "")"
+				@onclick='() => activeTab = "recommend"'>
+				<i class="bi bi-lightbulb me-1"></i>
+				Мин. толщины
+			</button>
+		</li>
+		@*<li class="nav-item">
+			<button class="nav-link @(activeTab == "validate" ? "active fw-semibold" : "")"
+				@onclick='() => activeTab = "validate"'>
+				<i class="bi bi-check2-circle me-1"></i>
+				Проверить формулу
+			</button>
+		</li>*@
+		@*<li class="nav-item">
+			<button class="nav-link @(activeTab == "minspec" ? "active fw-semibold" : "")"
+				@onclick='() => activeTab = "minspec"'>
+				<i class="bi bi-layers me-1"></i>
+				Мин. толщины
+			</button>
+		</li>*@
+	</ul>
+
+	@if (activeTab == "validate")
+	{
+		<div class="card shadow-sm mb-4">
+			<div class="card-body">
+				<div class="row g-3 align-items-end">
+					<div class="col-md-4">
+						<label class="form-label">
+							Формула стеклопакета 
+							<small class="text-muted">Формат: стекло-рамка-стекло[-рамка-стекло]</small>
+						</label>
+						<input type="text" class="form-control" @bind="validateFormula"
+							placeholder="4-14-4 или 4-14-4-14-4" />
+						
+					</div>
+					<div class="col-md-2">
+						<label class="form-label">Ширина, мм</label>
+						<input type="number" class="form-control" @bind="validateWidth" min="1" />
+					</div>
+					<div class="col-md-2">
+						<label class="form-label">Высота, мм</label>
+						<input type="number" class="form-control" @bind="validateHeight" min="1" />
+					</div>
+					<div class="col-md-2">
+						<label class="form-label">Камер</label>
+						<select class="form-select" @bind="validateChambers">
+							<option value="1">1 (СПО)</option>
+							<option value="2">2 (СПД)</option>
+						</select>
+					</div>
+					<div class="col-md-2">
+						<button class="btn btn-primary w-100" @onclick="RunValidate" disabled="@isLoading">
+							@if (isLoading)
+							{
+								<span class="spinner-border spinner-border-sm me-2"></span>
+							}
+							Проверить
+						</button>
+					</div>
+				</div>
+
+				@if (!string.IsNullOrEmpty(validateError))
+				{
+					<div class="alert alert-danger mt-3 mb-0">
+						<i class="bi bi-exclamation-triangle me-1"></i> @validateError
+					</div>
+				}
+			</div>
+		</div>
+
+		@if (validateResult != null)
+		{
+			<div class="card shadow-sm mb-4">
+				<div class="card-header bg-light">
+					<h6 class="mb-0">Метрики</h6>
+				</div>
+				<div class="card-body">
+					<div class="row g-3">
+						<div class="col-md-2">
+							<div class="text-muted small">Площадь</div>
+							<div class="fw-bold">@validateResult.Metrics.AreaM2.ToString("0.##") м²</div>
+						</div>
+						<div class="col-md-2">
+							<div class="text-muted small">Соотношение сторон</div>
+							<div class="fw-bold">@validateResult.Metrics.AspectRatio.ToString("0.##")</div>
+						</div>
+						<div class="col-md-2">
+							<div class="text-muted small">Вес</div>
+							<div class="fw-bold">@validateResult.Metrics.WeightKg.ToString("0.##") кг</div>
+						</div>
+						<div class="col-md-2">
+							<div class="text-muted small">Толщина</div>
+							<div class="fw-bold">@validateResult.Metrics.TotalThicknessMm.ToString("0.##") мм</div>
+						</div>
+						<div class="col-md-2">
+							<div class="text-muted small">Экв. стекло</div>
+							<div class="fw-bold">@validateResult.Metrics.MinEquivalentGlassMm.ToString("0.##") мм</div>
+						</div>
+						<div class="col-md-2">
+							<div class="text-muted small">Камер</div>
+							<div class="fw-bold">@validateResult.Metrics.ChambersCount</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			@if (validateResult.Gost != null)
+			{
+				<div class="card shadow-sm mb-4">
+					<div class="card-header bg-light d-flex justify-content-between align-items-center">
+						<h6 class="mb-0">@validateResult.Gost.ProfileName</h6>
+						<span class="badge bg-@GetStatusColor(validateResult.Gost.Status)">
+							@validateResult.Gost.Status
+						</span>
+					</div>
+					<div class="card-body">
+						@if (validateResult.Gost.Messages != null && validateResult.Gost.Messages.Any())
+						{
+							<ul class="mb-0">
+								@foreach (var msg in validateResult.Gost.Messages)
+								{
+									<li class="mb-1">
+										<span class="badge bg-@GetSeverityColor(msg.Severity) me-2">@msg.Severity</span>
+										@msg.Text
+									</li>
+								}
+							</ul>
+						}
+						else
+						{
+							<p class="text-muted mb-0">Нет замечаний</p>
+						}
+					</div>
+				</div>
+			}
+
+			@if (validateResult.Suppliers != null && validateResult.Suppliers.Any())
+			{
+				<div class="card shadow-sm">
+					<div class="card-header bg-light">
+						<h6 class="mb-0">Поставщики</h6>
+					</div>
+					<div class="card-body">
+						@foreach (var supplier in validateResult.Suppliers)
+						{
+							<div class="border rounded p-3 mb-2">
+								<div class="d-flex justify-content-between align-items-center mb-2">
+									<h6 class="mb-0">@supplier.ProfileName</h6>
+									<span class="badge bg-@GetStatusColor(supplier.Status)">@supplier.Status</span>
+								</div>
+								@if (supplier.Messages != null && supplier.Messages.Any())
+								{
+									<ul class="mb-0">
+										@foreach (var msg in supplier.Messages)
+										{
+											<li class="mb-1">
+												<span class="badge bg-@GetSeverityColor(msg.Severity) me-2">@msg.Severity</span>
+												@msg.Text
+											</li>
+										}
+									</ul>
+								}
+								else
+								{
+									<p class="text-muted mb-0">Нет замечаний</p>
+								}
+							</div>
+						}
+					</div>
+				</div>
+			}
+		}
+	}
+	else if (activeTab == "recommend")
+	{
+		<div class="card shadow-sm mb-4">
+			<div class="card-body">
+				<div class="row g-3 align-items-end">
+					<div class="col-md-3">
+						<label class="form-label">Ширина, мм</label>
+						<input type="number" class="form-control" @bind="recommendWidth" min="1" />
+					</div>
+					<div class="col-md-3">
+						<label class="form-label">Высота, мм</label>
+						<input type="number" class="form-control" @bind="recommendHeight" min="1" />
+					</div>
+					<div class="col-md-3">
+						<label class="form-label">Камер</label>
+						<select class="form-select" @bind="recommendChambers">
+							<option value="1">1 (СПО)</option>
+							<option value="2">2 (СПД)</option>
+						</select>
+					</div>
+					<div class="col-md-3">
+						<button class="btn btn-primary w-100" @onclick="RunRecommend" disabled="@isLoading">
+							@if (isLoading)
+							{
+								<span class="spinner-border spinner-border-sm me-2"></span>
+							}
+							Подобрать
+						</button>
+					</div>
+				</div>
+
+				@if (!string.IsNullOrEmpty(recommendError))
+				{
+					<div class="alert alert-danger mt-3 mb-0">
+						<i class="bi bi-exclamation-triangle me-1"></i> @recommendError
+					</div>
+				}
+			</div>
+		</div>
+
+		@if (recommendResult != null)
+		{
+			<div class="card shadow-sm mb-4">
+				<div class="card-header bg-light">
+					<h6 class="mb-0">Параметры</h6>
+				</div>
+				<div class="card-body">
+					<div class="row g-3">
+						<div class="col-md-3">
+							<div class="text-muted small">Ширина × Высота</div>
+							<div class="fw-bold">@recommendResult.WidthMm × @recommendResult.HeightMm мм</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Площадь</div>
+							<div class="fw-bold">@recommendResult.AreaM2.ToString("0.##") м²</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Соотношение сторон</div>
+							<div class="fw-bold">@recommendResult.AspectRatio.ToString("0.##")</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Камер</div>
+							<div class="fw-bold">@recommendResult.ChambersCount</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			@if (recommendResult.Profiles != null && recommendResult.Profiles.Any())
+			{
+				@foreach (var profile in recommendResult.Profiles)
+				{
+					<div class="card shadow-sm mb-3">
+						<div class="card-header bg-light d-flex justify-content-between align-items-center">
+							<h6 class="mb-0">@profile.ProfileName</h6>
+							<span class="badge bg-@GetStatusColor(profile.GeometryStatus)">
+								@profile.GeometryStatus
+							</span>
+						</div>
+						<div class="card-body">
+							@if (!string.IsNullOrEmpty(profile.GeometryNote))
+							{
+								<div class="alert alert-@GetStatusColor(profile.GeometryStatus) mb-3">
+									@profile.GeometryNote
+								</div>
+							}
+
+							@if (profile.ByGlassCategory != null && profile.ByGlassCategory.Any())
+							{
+								<div class="table-responsive">
+									<table class="table table-sm table-hover align-middle mb-0">
+										<thead class="table-light">
+											<tr>
+												<th>Категория</th>
+												<th>Доступно</th>
+												<th>Мин. толщина стекла (наруж/внутр)</th>
+												<th>Мин. толщина рамки, мм</th>
+												<th>Мин. формула</th>
+												<th>Толщина, мм</th>
+												<th>Вес, кг</th>
+											</tr>
+										</thead>
+										<tbody>
+											@foreach (var cat in profile.ByGlassCategory)
+											{
+												<tr class="@(cat.IsPossible ? "" : "table-danger bg-opacity-25")">
+													<td>@GetCategoryDisplayName(cat.Category)</td>
+													<td>
+														@if (cat.IsPossible)
+														{
+															<span class="badge bg-success">Да</span>
+														}
+														else
+														{
+															<span class="badge bg-danger">Нет</span>
+														}
+													</td>
+													<td>
+														@if (cat.MinOuterGlass != null || cat.MinInnerGlass != null)
+														{
+															@($"{cat.MinOuterGlass ?? "—"} / {cat.MinInnerGlass ?? "—"}")
+														}
+														else
+														{
+															<span>—</span>
+														}
+													</td>
+													<td>@(cat.MinSpacerMm?.ToString() ?? "—")</td>
+													<td>@(cat.MinFormula ?? "—")</td>
+													<td>@(cat.MinTotalThicknessMm?.ToString("0.##") ?? "—")</td>
+													<td>@(cat.EstimatedWeightKg?.ToString("0.##") ?? "—")</td>
+												</tr>
+												@if (!cat.IsPossible && !string.IsNullOrEmpty(cat.Reason))
+												{
+													<tr>
+														<td colspan="7" class="text-danger small">
+															<i class="bi bi-exclamation-circle me-1"></i> @cat.Reason
+														</td>
+													</tr>
+												}
+											}
+										</tbody>
+									</table>
+								</div>
+							}
+							else
+							{
+								<p class="text-muted mb-0">Нет данных по категориям стекла</p>
+							}
+						</div>
+					</div>
+				}
+			}
+		}
+	}
+	else if (activeTab == "maxdim")
+	{
+		<div class="card shadow-sm mb-4">
+			<div class="card-body">
+				<div class="row g-3 align-items-end">
+					<div class="col-md-6">
+						<label class="form-label">Формула стеклопакета</label>
+						<input type="text" class="form-control" @bind="maxDimFormula"
+							placeholder="4-14-4 или 4-14-4-14-4" />
+						<small class="text-muted">Формат: стекло-рамка-стекло[-рамка-стекло]</small>
+					</div>
+					<div class="col-md-3">
+						<button class="btn btn-primary w-100" @onclick="RunMaxDimensions" disabled="@isLoading">
+							@if (isLoading)
+							{
+								<span class="spinner-border spinner-border-sm me-2"></span>
+							}
+							Рассчитать
+						</button>
+					</div>
+				</div>
+
+				@if (!string.IsNullOrEmpty(maxDimError))
+				{
+					<div class="alert alert-danger mt-3 mb-0">
+						<i class="bi bi-exclamation-triangle me-1"></i> @maxDimError
+					</div>
+				}
+			</div>
+		</div>
+
+		@if (maxDimResult != null)
+		{
+			<div class="card shadow-sm mb-4">
+				<div class="card-header bg-light">
+					<h6 class="mb-0">Параметры пакета</h6>
+				</div>
+				<div class="card-body">
+					<div class="row g-3">
+						<div class="col-md-3">
+							<div class="text-muted small">Формула</div>
+							<div class="fw-bold">@maxDimResult.Formula</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Камер</div>
+							<div class="fw-bold">@maxDimResult.ChambersCount</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Толщина пакета</div>
+							<div class="fw-bold">@maxDimResult.TotalThicknessMm.ToString("0.##") мм</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Мин. стекло (экв.)</div>
+							<div class="fw-bold">@maxDimResult.MinEquivalentGlassMm.ToString("0.##") мм</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Мин. рамка</div>
+							<div class="fw-bold">@maxDimResult.MinSpacerMm мм</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			@if (maxDimResult.Profiles != null && maxDimResult.Profiles.Any())
+			{
+				@foreach (var profile in maxDimResult.Profiles)
+				{
+					<div class="card shadow-sm mb-3">
+						<div class="card-header bg-light d-flex justify-content-between align-items-center">
+							<h6 class="mb-0">@profile.ProfileName</h6>
+							@if (profile.IsFormulaAllowed)
+							{
+								<span class="badge bg-success">Формула допустима</span>
+							}
+							else
+							{
+								<span class="badge bg-danger">Формула недопустима</span>
+							}
+						</div>
+						<div class="card-body">
+							@if (!string.IsNullOrEmpty(profile.Note))
+							{
+								<div class="alert alert-info mb-3">@profile.Note</div>
+							}
+
+							<div class="table-responsive">
+								<table class="table table-sm table-hover align-middle mb-0">
+									<thead class="table-light">
+										<tr>
+											<th>Тип границы</th>
+											<th>Соотношение</th>
+											<th>Ширина, мм</th>
+											<th>Высота, мм</th>
+											<th>Площадь, м²</th>
+											<th>Вес, кг</th>
+										</tr>
+									</thead>
+									<tbody>
+										@if (profile.MaxSquareWarranty != null)
+										{
+											<tr>
+												<td>Квадрат (гарантия)</td>
+												<td>@profile.MaxSquareWarranty.AspectRatio.ToString("0.##")</td>
+												<td>@profile.MaxSquareWarranty.WidthMm</td>
+												<td>@profile.MaxSquareWarranty.HeightMm</td>
+												<td>@profile.MaxSquareWarranty.AreaM2.ToString("0.##")</td>
+												<td>@profile.MaxSquareWarranty.EstimatedWeightKg.ToString("0.##")</td>
+											</tr>
+										}
+										@if (profile.MaxRectWarrantyRatio != null)
+										{
+											<tr>
+												<td>Предельное (гарантия)</td>
+												<td>@profile.MaxRectWarrantyRatio.AspectRatio.ToString("0.##")</td>
+												<td>@profile.MaxRectWarrantyRatio.WidthMm</td>
+												<td>@profile.MaxRectWarrantyRatio.HeightMm</td>
+												<td>@profile.MaxRectWarrantyRatio.AreaM2.ToString("0.##")</td>
+												<td>@profile.MaxRectWarrantyRatio.EstimatedWeightKg.ToString("0.##")</td>
+											</tr>
+										}
+										@if (profile.MaxRectAbsoluteRatio != null)
+										{
+											<tr>
+												<td>Предельное (без гарантии)</td>
+												<td>@profile.MaxRectAbsoluteRatio.AspectRatio.ToString("0.##")</td>
+												<td>@profile.MaxRectAbsoluteRatio.WidthMm</td>
+												<td>@profile.MaxRectAbsoluteRatio.HeightMm</td>
+												<td>@profile.MaxRectAbsoluteRatio.AreaM2.ToString("0.##")</td>
+												<td>@profile.MaxRectAbsoluteRatio.EstimatedWeightKg.ToString("0.##")</td>
+											</tr>
+										}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</div>
+				}
+			}
+		}
+	}
+	else if (activeTab == "minspec")
+	{
+		<div class="card shadow-sm mb-4">
+			<div class="card-body">
+				<div class="row g-3 align-items-end">
+					<div class="col-md-3">
+						<label class="form-label">Ширина, мм</label>
+						<input type="number" class="form-control" @bind="minSpecWidth" min="1" />
+					</div>
+					<div class="col-md-3">
+						<label class="form-label">Высота, мм</label>
+						<input type="number" class="form-control" @bind="minSpecHeight" min="1" />
+					</div>
+					<div class="col-md-3">
+						<label class="form-label">Камер</label>
+						<select class="form-select" @bind="minSpecChambers">
+							<option value="1">1 (СПО)</option>
+							<option value="2">2 (СПД)</option>
+						</select>
+					</div>
+					<div class="col-md-3">
+						<button class="btn btn-primary w-100" @onclick="RunMinSpecs" disabled="@isLoading">
+							@if (isLoading)
+							{
+								<span class="spinner-border spinner-border-sm me-2"></span>
+							}
+							Рассчитать
+						</button>
+					</div>
+				</div>
+
+				@if (!string.IsNullOrEmpty(minSpecError))
+				{
+					<div class="alert alert-danger mt-3 mb-0">
+						<i class="bi bi-exclamation-triangle me-1"></i> @minSpecError
+					</div>
+				}
+			</div>
+		</div>
+
+		@if (minSpecResult != null)
+		{
+			<div class="card shadow-sm mb-4">
+				<div class="card-header bg-light">
+					<h6 class="mb-0">Параметры запроса</h6>
+				</div>
+				<div class="card-body">
+					<div class="row g-3">
+						<div class="col-md-3">
+							<div class="text-muted small">Ширина × Высота</div>
+							<div class="fw-bold">@minSpecResult.WidthMm × @minSpecResult.HeightMm мм</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Площадь</div>
+							<div class="fw-bold">@minSpecResult.AreaM2.ToString("0.##") м²</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Соотношение сторон</div>
+							<div class="fw-bold">@minSpecResult.AspectRatio.ToString("0.##")</div>
+						</div>
+						<div class="col-md-3">
+							<div class="text-muted small">Камер</div>
+							<div class="fw-bold">@minSpecResult.ChambersCount</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			@if (minSpecResult.Profiles != null && minSpecResult.Profiles.Any())
+			{
+				@foreach (var profile in minSpecResult.Profiles)
+				{
+					<div class="card shadow-sm mb-3">
+						<div class="card-header bg-light d-flex justify-content-between align-items-center">
+							<h6 class="mb-0">@profile.ProfileName</h6>
+							<span class="badge bg-@GetStatusColor(profile.GeometryStatus)">
+								@profile.GeometryStatus
+							</span>
+						</div>
+						<div class="card-body">
+							@if (!string.IsNullOrEmpty(profile.GeometryNote))
+							{
+								<div class="alert alert-@GetStatusColor(profile.GeometryStatus) mb-3">
+									@profile.GeometryNote
+								</div>
+							}
+
+							@if (profile.ByGlassCategory != null && profile.ByGlassCategory.Any())
+							{
+								<div class="table-responsive">
+									<table class="table table-sm table-hover align-middle mb-0">
+										<thead class="table-light">
+											<tr>
+												<th>Категория</th>
+												<th>Возможно</th>
+												<th>Наруж. стекло, мм</th>
+												<th>Внутр. стекло, мм</th>
+												<th>Рамка, мм</th>
+												<th>Толщина пакета, мм</th>
+											</tr>
+										</thead>
+										<tbody>
+											@foreach (var cat in profile.ByGlassCategory)
+											{
+												<tr class="@(cat.IsPossible ? "" : "table-danger bg-opacity-25")">
+													<td>@GetCategoryDisplayName(cat.Category)</td>
+													<td>
+														@if (cat.IsPossible)
+														{
+															<span class="badge bg-success">Да</span>
+														}
+														else
+														{
+															<span class="badge bg-danger">Нет</span>
+														}
+													</td>
+													<td>@(cat.MinOuterGlassThicknessMm?.ToString("0.##") ?? "—")</td>
+													<td>@(cat.MinInnerGlassThicknessMm?.ToString("0.##") ?? "—")</td>
+													<td>@(cat.MinSpacerThicknessMm?.ToString() ?? "—")</td>
+													<td>@(cat.MinTotalPackageThicknessMm?.ToString("0.##") ?? "—")</td>
+												</tr>
+												@if (!cat.IsPossible && !string.IsNullOrEmpty(cat.Reason))
+												{
+													<tr>
+														<td colspan="6" class="text-danger small">
+															<i class="bi bi-exclamation-circle me-1"></i> @cat.Reason
+														</td>
+													</tr>
+												}
+											}
+										</tbody>
+									</table>
+								</div>
+							}
+							else
+							{
+								<p class="text-muted mb-0">Нет данных по категориям стекла</p>
+							}
+						</div>
+					</div>
+				}
+			}
+		}
+	}
+</div>

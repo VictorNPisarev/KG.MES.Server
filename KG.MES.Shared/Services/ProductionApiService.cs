@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using KG.MES.Shared.Models.Dto.Glazing;
 
 namespace KG.MES.Shared.Services;
 
@@ -1307,6 +1308,120 @@ public class ProductionApiService : AuthorizedApiService
 		{
 			logger.LogError(ex, "Error deleting lumber calculation {Id}", id);
 			return false;
+		}
+	}
+
+	// ====== Glazing (проверка стеклопакетов) ======
+
+	/// <summary>
+	/// Проверить стеклопакет по формуле + габаритам.
+	/// </summary>
+	public async Task<ValidateResponse?> ValidateGlazingAsync(ValidateRequest request)
+	{
+		try
+		{
+			EnsureAuthorization();
+
+			var response = await httpClient.PostAsJsonAsync(
+				$"{BaseUrl}/glazing/validate", request);
+
+			if (!response.IsSuccessStatusCode)
+			{
+				var error = await response.Content.ReadAsStringAsync();
+				logger.LogWarning("Glazing validate failed: {Status} {Error}", response.StatusCode, error);
+				return null;
+			}
+
+			return await response.Content.ReadFromJsonAsync<ValidateResponse>();
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error validating glazing");
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Получить рекомендации по минимальным формулам для габаритов.
+	/// </summary>
+	public async Task<RecommendResponse?> RecommendGlazingAsync(RecommendRequest request)
+	{
+		try
+		{
+			EnsureAuthorization();
+
+			var response = await httpClient.PostAsJsonAsync(
+				$"{BaseUrl}/glazing/recommend", request);
+
+			if (!response.IsSuccessStatusCode)
+			{
+				var error = await response.Content.ReadAsStringAsync();
+				logger.LogWarning("Glazing recommend failed: {Status} {Error}", response.StatusCode, error);
+				return null;
+			}
+
+			return await response.Content.ReadFromJsonAsync<RecommendResponse>();
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error recommending glazing");
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Максимальные габариты стеклопакета по формуле.
+	/// </summary>
+	public async Task<MaxDimensionsResponse?> GetGlazingMaxDimensionsAsync(MaxDimensionsRequest request)
+	{
+		try
+		{
+			EnsureAuthorization();
+
+			var response = await httpClient.PostAsJsonAsync(
+				$"{BaseUrl}/glazing/max-dimensions", request);
+
+			if (!response.IsSuccessStatusCode)
+			{
+				var error = await response.Content.ReadAsStringAsync();
+				logger.LogWarning("Glazing max-dimensions failed: {Status} {Error}", response.StatusCode, error);
+				return null;
+			}
+
+			return await response.Content.ReadFromJsonAsync<MaxDimensionsResponse>();
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error getting glazing max dimensions");
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Минимальные толщины стекол и рамки по размерам.
+	/// </summary>
+	public async Task<MinSpecsResponse?> GetGlazingMinSpecsAsync(MinSpecsRequest request)
+	{
+		try
+		{
+			EnsureAuthorization();
+
+			var response = await httpClient.PostAsJsonAsync(
+				$"{BaseUrl}/glazing/min-specs", request);
+
+			if (!response.IsSuccessStatusCode)
+			{
+				var error = await response.Content.ReadAsStringAsync();
+				logger.LogWarning("Glazing min-specs failed: {Status} {Error}", response.StatusCode, error);
+				return null;
+			}
+
+			return await response.Content.ReadFromJsonAsync<MinSpecsResponse>();
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Error getting glazing min specs");
+			return null;
 		}
 	}
 }
