@@ -14,20 +14,26 @@
 				<span>Заказы в производстве</span>
 			</NavLink>
 
-			<NavLink class="nav-item" href="upload">
-				<i class="bi bi-bar-chart"></i>
-				<span>Загрузить XML</span>
-			</NavLink>
+			@if (Session.User?.RoleCode == RoleCodes.Admin)
+			{
+				<NavLink class="nav-item" href="upload">
+					<i class="bi bi-bar-chart"></i>
+					<span>Загрузить XML</span>
+				</NavLink>
+			}
 
-			<NavLink class="nav-item" href="create-order">
-				<i class="bi bi-clipboard-check"></i>
-				<span>Новый заказ</span>
-			</NavLink>
+			@if (Session.User?.RoleCode == RoleCodes.Advanced)
+			{
+				<NavLink class="nav-item" href="create-order">
+					<i class="bi bi-clipboard-check"></i>
+					<span>Новый заказ</span>
+				</NavLink>
 
-			<NavLink class="nav-item" href="workplace-stats">
-				<i class="bi bi-bar-chart"></i>
-				<span>Статистика участков</span>
-			</NavLink>
+				<NavLink class="nav-item" href="workplace-stats">
+					<i class="bi bi-bar-chart"></i>
+					<span>Статистика участков</span>
+				</NavLink>
+			}
 
 			@if (Session.User?.RoleCode == RoleCodes.Admin)
 			{
