@@ -22,7 +22,7 @@
 				</NavLink>
 			}
 
-			@if (Session.User?.RoleCode == RoleCodes.Advanced)
+			@if (Session.User?.RoleCode == RoleCodes.Advanced || Session.User?.RoleCode == RoleCodes.Admin)
 			{
 				<NavLink class="nav-item" href="create-order">
 					<i class="bi bi-clipboard-check"></i>
