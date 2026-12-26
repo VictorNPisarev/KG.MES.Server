@@ -1,0 +1,142 @@
+@page "/kantkat-viewer"
+@using KG.MES.Main.Models
+@using KG.MES.Shared.Constants
+
+<AuthorizedPage Roles=@($"{RoleCodes.ChiefTechno},{RoleCodes.Admin}")>
+	<PageTitle>Справочник KANTKAT_KANTEL</PageTitle>
+
+	<div class="container-fluid"> @* py-4">*@
+		<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+			<div>
+				<h2 class="display-6 mb-1">
+					<i class="bi bi-file-earmark-code"></i> KANTKAT_KANTEL
+				</h2>
+				<p class="text-muted mb-0">
+					Просмотр справочника наличников/штапиков из Klaes XML
+				</p>
+			</div>
+
+			<div class="d-flex flex-wrap gap-2">
+				<button class="btn btn-primary" @onclick="TriggerFileInput" disabled="@isLoading">
+					@if (isLoading)
+					{
+						<span class="spinner-border spinner-border-sm me-2" role="status"></span>
+					}
+					else
+					{
+						<i class="bi bi-file-earmark-plus me-1"></i>
+					}
+					Загрузить XML
+				</button>
+
+				<InputFile OnChange="HandleFilesSelected" accept=".xml" style="display: none;"
+					id="kantkatXmlInput" />
+
+				@if (items.Count > 0)
+				{
+					<button class="btn btn-outline-danger" @onclick="ClearAll">
+						<i class="bi bi-trash me-1"></i> Очистить
+					</button>
+				}
+			</div>
+		</div>
+
+		@if (!string.IsNullOrEmpty(error))
+		{
+			<div class="alert alert-danger alert-dismissible fade show">
+				<i class="bi bi-exclamation-triangle me-1"></i> @error
+				<button type="button" class="btn-close" @onclick="() => error = null"></button>
+			</div>
+		}
+
+		@if (items.Count == 0 && !isLoading)
+		{
+			<div class="card shadow-sm">
+				<div class="card-body text-center py-5">
+					<i class="bi bi-file-earmark-code display-1 text-muted"></i>
+					<h5 class="text-muted mt-3">Нет загруженных данных</h5>
+					<p class="text-muted">Выберите XML-файл KANTKAT_KANTEL для просмотра</p>
+					<button class="btn btn-outline-primary" @onclick="TriggerFileInput">
+						<i class="bi bi-upload me-1"></i> Выбрать файл
+					</button>
+				</div>
+			</div>
+		}
+		else if (items.Count > 0)
+		{
+			<div class="card shadow-sm mb-3">
+				<div class="card-header bg-light d-flex justify-content-between align-items-center">
+					<span class="fw-semibold">
+						<i class="bi bi-folder2-open me-1"></i>
+						@loadedFileName
+						<span class="text-muted ms-2">(@items.Count записей)</span>
+					</span>
+				</div>
+				<div class="card-body py-2">
+					<div class="row g-2 align-items-center">
+						<div class="col-md-6">
+							<input type="text" class="form-control" @bind="search"
+								placeholder="Поиск по названию, коду, породе..." />
+						</div>
+						<div class="col-md-6 text-muted small">
+							Показано: @FilteredItems.Count() из @items.Count
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="card shadow-sm">
+				<div> @*class="table-responsive">*@
+					<table class="table table-sm table-hover align-middle mb-0">
+						<thead class="table-light">
+							<tr class="sticky-tr">
+								<th class="small">Краткое</th>
+								<th class="small">Наименование</th>
+								<th class="small">Порода</th>
+								<th class="small">Толщ мин</th>
+								<th class="small">Толщ макс</th>
+								<th class="small">Шир мин</th>
+								<th class="small">Шир макс</th>
+								<th class="small">Длина макс</th>
+								<th class="small">Кант. толщ.</th>
+								<th class="small">Кант. шир.</th>
+								<th class="small">Профили</th>
+								<th class="small">Вид дерева</th>
+								<th class="small">Брус</th>
+							</tr>
+						</thead>
+						<tbody>
+							@foreach (var item in FilteredItems)
+							{
+								<tr>
+									<td class="small">@item.KanKurzbezeichnung</td>
+									<td class="small">@item.KanBezeichnung</td>
+									<td class="small">@item.KanHolzart</td>
+									<td class="small">@item.KanStaerkeVon</td>
+									<td class="small">@item.KanStaerkeBis</td>
+									<td class="small">@item.KanBreiteVon</td>
+									<td class="small">@item.KanBreiteBis</td>
+									<td class="small">@item.KanLaengeBis</td>
+									<td class="small">@item.KanKantelstaerke?.ToString("0.##")</td>
+									<td class="small">@item.KanKantelbreite?.ToString("0.##")</td>
+									<td class="small">@item.KanProfiltypen</td>
+									<td class="small">@item.KanDrucktext</td>
+									<td class="small">@item.KanKantelholzart</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		}
+	</div>
+</AuthorizedPage>
+
+@code {
+	private string FormatRange(double? from, double? to)
+	{
+		if (from == null && to == null) return "—";
+		if (from == to) return from?.ToString("0.##") ?? "—";
+		return $"{from?.ToString("0.##") ?? "…"} — {to?.ToString("0.##") ?? "…"}";
+	}
+}

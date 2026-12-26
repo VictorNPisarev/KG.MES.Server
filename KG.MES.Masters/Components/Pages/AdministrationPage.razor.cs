@@ -1,4 +1,5 @@
 using KG.MES.Shared.Config;
+using KG.MES.Shared.Constants;
 using KG.MES.Shared.Models.Enums;
 using KG.MES.Shared.Services;
 using Microsoft.AspNetCore.Components;
@@ -14,7 +15,7 @@ public partial class AdministrationPage
 		AllowCreateLicense = false,
 		AllowRevokeLicense = false,
 		AllowExtendLicense = false,
-		AllowCreateUser = Session.User?.RoleName == "Admin" || Session.User?.RoleName == "Master",
+		AllowCreateUser = Session.User?.RoleCode == RoleCodes.Admin || Session.User?.RoleCode == RoleCodes.Master,
 		AllowBlockUser = false,
 		AllowSetRole = false,
 		AllowResetPassword = false,

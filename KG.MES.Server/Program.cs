@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using KG.MES.Server.Services;
-using KG.MES.Server.Services.Interfaces;
 
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
@@ -45,6 +44,16 @@ builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IAuthService, ServerAuthService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<INotificationAdminService, NotificationAdminService>();
+
+// Glazing API client (внешний сервис проверки стеклопакетов)
+var glazingApiBaseUrl = builder.Configuration["GlazingApi:BaseUrl"] ?? "http://localhost:5010";
+var glazingApiTimeout = builder.Configuration.GetValue<int>("GlazingApi:TimeoutSeconds", 30);
+
+builder.Services.AddHttpClient<IGlazingApiClient, GlazingApiClient>(client =>
+{
+	client.BaseAddress = new Uri(glazingApiBaseUrl);
+	client.Timeout = TimeSpan.FromSeconds(glazingApiTimeout);
+});
 
 
 var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "super-secret-key-change-me-in-production";

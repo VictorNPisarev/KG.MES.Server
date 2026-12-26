@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace KG.MES.Main.Pages;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "ADMIN")]
 public partial class AdministrationPage
 {
 	[Inject] private UserSessionService Session { get; set; } = null!;

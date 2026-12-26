@@ -50,6 +50,7 @@ builder.Services.AddScoped<ISocketService, SignalRService>();
 builder.Services.AddScoped<IDocumentItemFactory, DocumentItemFactory>();
 builder.Services.AddScoped<SupplyService>();
 builder.Services.AddScoped<IEventAggregator, EventAggregator>();
+builder.Services.AddScoped<KantKatXmlParser>();
 
 ///Чтение отчетов .xls из klaes
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

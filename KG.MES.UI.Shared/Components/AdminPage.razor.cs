@@ -1,4 +1,5 @@
 using KG.MES.Shared.Config;
+using KG.MES.Shared.Constants;
 using KG.MES.Shared.Models.Dto;
 using KG.MES.Shared.Models.Enums;
 using KG.MES.Shared.Services;
@@ -43,12 +44,8 @@ public partial class AdminPage
 	// Новые пользователи
 	private string newUserName = "";
 	private string newUserEmail = "";
-	private string newUserRole = "User";
+	private string newUserRole = RoleCodes.User;
 	private string newUserPassword = "";
-
-	// Права (частичный доступ)
-	private bool IsAdmin => Session.User?.RoleName == "Admin";
-	private bool IsSalesManager => Session.User?.RoleName == "SalesManager";
 
 	private bool showViewLicenseModal;
 	private bool showExtendModal;
@@ -132,7 +129,7 @@ public partial class AdminPage
 	private void OpenSetRoleModal(UserAdminListItemDto user)
 	{
 		selectedUser = user;
-		selectedRole = user.RoleName ?? "User";
+		selectedRole = user.RoleName ?? "USER";
 		selectedUserIsApproved = user.IsApproved;
 		showSetRoleModal = true;
 		CloseOtherModalsExcept(nameof(showSetRoleModal));

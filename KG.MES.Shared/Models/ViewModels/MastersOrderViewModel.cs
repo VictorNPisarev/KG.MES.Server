@@ -8,11 +8,16 @@ public class MastersOrderViewModel
 {
 	public Guid Id { get; set; }
 
-	[Column("№ заказа", Order = 1, IconConditions = new[] { "IsClaim:Claim", "IsOnlyPlate:Plate", "IsEconom:Econom", "IsTwoSidePaint:TwoSidePaint", "IsNew:New" }, Sortable = true)]
+	[Column("№ заказа", Order = 1, IconConditions = new[] { "IsClaim:Claim", 
+															"IsOnlyPlate:Plate", 
+															"IsEconom:Econom", 
+															"IsTwoSidePaint:TwoSidePaint", 
+															"IsNew:New",
+															"IsLumberCalculationGenerated:LumberCalculation" }, Sortable = true)]
 	public string OrderNumber { get; set; } = string.Empty;
 
 	[Column("Статус", Order = 3, IsBadge = true, DisplayGroup = "workplace_name", Sortable = true, ShowCompletionCheck = true,
-		IconConditions = new[] { "IsCompletedOnCurrentWorkplace:WorkplaceComplete" })]
+		IconConditions = new[] { "IsCompletedOnCurrentWorkplace:WorkplaceComplete", "IsLumberCalculationGenerated:LumberCalculation" })]
 	public string? CurrentStatus { get; set; }
 
 	[Column("Дата запуска", Order = 4, DisplayFormat = "dd.MM.yyyy", Sortable = true)]

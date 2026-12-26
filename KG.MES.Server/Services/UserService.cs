@@ -50,7 +50,7 @@ public class UserService : IUserService
 			Email = user.Email,
 			Name = user.Name,
 			RoleId = user.RoleId,
-			RoleName = user.Role?.Name,
+			RoleName = user.Role?.Description, //user.Role?.Name,
 			RoleLevel = user.Role?.Level ?? 10,
 			RoleCode = user.Role?.Code
 		};

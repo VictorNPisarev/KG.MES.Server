@@ -1,4 +1,5 @@
 using KG.MES.Server.Services.Interfaces;
+using KG.MES.Shared.Constants;
 using KG.MES.Shared.Models.Dto;
 using KG.MES.Shared.Models.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +9,7 @@ namespace KG.MES.Server.Controllers;
 
 [ApiController]
 [Route("api/admin")]
-[Authorize(Roles = "Admin,Advanced")]
+[Authorize(Roles = $"{RoleCodes.Admin},{RoleCodes.Advanced}")]
 //[Authorize(Roles = "Admin,User")]
 public partial class AdminController : BaseController
 {

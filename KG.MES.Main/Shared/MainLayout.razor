@@ -1,3 +1,4 @@
+@using KG.MES.Shared.Constants
 @inherits LayoutComponentBase
 
 <div class="page">
@@ -13,22 +14,28 @@
 				<span>Заказы в производстве</span>
 			</NavLink>
 
-			<NavLink class="nav-item" href="upload">
-				<i class="bi bi-bar-chart"></i>
-				<span>Загрузить XML</span>
-			</NavLink>
+			@if (Session.User?.RoleCode == RoleCodes.Admin)
+			{
+				<NavLink class="nav-item" href="upload">
+					<i class="bi bi-bar-chart"></i>
+					<span>Загрузить XML</span>
+				</NavLink>
+			}
 
-			<NavLink class="nav-item" href="create-order">
-				<i class="bi bi-clipboard-check"></i>
-				<span>Новый заказ</span>
-			</NavLink>
+			@if (Session.User?.RoleCode == RoleCodes.Advanced || Session.User?.RoleCode == RoleCodes.Admin)
+			{
+				<NavLink class="nav-item" href="create-order">
+					<i class="bi bi-clipboard-check"></i>
+					<span>Новый заказ</span>
+				</NavLink>
 
-			<NavLink class="nav-item" href="workplace-stats">
-				<i class="bi bi-bar-chart"></i>
-				<span>Статистика участков</span>
-			</NavLink>
+				<NavLink class="nav-item" href="workplace-stats">
+					<i class="bi bi-bar-chart"></i>
+					<span>Статистика участков</span>
+				</NavLink>
+			}
 
-			@if (isAdmin)
+			@if (Session.User?.RoleCode == RoleCodes.Admin)
 			{
 				<NavLink class="nav-item" href="admin">
 					<i class="bi bi-person-gear"></i>
@@ -46,6 +53,20 @@
 				<span>Задания на брус</span>
 			</NavLink>
 
+			@if (Session.User?.RoleCode == RoleCodes.Admin)
+			{
+				<NavLink class="nav-item" href="glazing-validation">
+					<i class="bi bi-check-square-fill"></i>
+					<span>Проверить стеклопакет</span>
+				</NavLink>
+			}
+			@if (Session.User?.RoleCode == RoleCodes.ChiefTechno || Session.User?.RoleCode == RoleCodes.Admin)
+			{
+				<NavLink class="nav-item" href="kantkat-viewer">
+					<i class="bi bi-file-earmark-code"></i>
+					<span>KANTKAT_KANTEL</span>
+				</NavLink>
+			}
 		</nav>
 		@* Блок пользователя внизу *@
 		@if (Session.User != null)

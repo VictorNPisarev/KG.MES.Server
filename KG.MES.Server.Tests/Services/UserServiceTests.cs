@@ -1,6 +1,7 @@
 using FluentAssertions;
 using KG.MES.Server.Data;
 using KG.MES.Server.Services;
+using KG.MES.Shared.Constants;
 using KG.MES.Shared.Models.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -78,7 +79,7 @@ public class UserServiceTests : IDisposable
 	public async Task GetUserByEmailAsync_ShouldReturnUserDto()
 	{
 		// Arrange
-		var role = new Role { Id = Guid.NewGuid(), Name = "Admin", Level = 50 };
+		var role = new Role { Id = Guid.NewGuid(), Name = "Admin", Level = 50, Code = RoleCodes.Admin };
 		var user = new User
 		{
 			Id = Guid.NewGuid(),
@@ -100,7 +101,7 @@ public class UserServiceTests : IDisposable
 		result.Email.Should().Be("test@example.com");
 		result.Name.Should().Be("Test User");
 		result.RoleId.Should().Be(role.Id);
-		result.RoleName.Should().Be("Admin");
+		result.RoleCode.Should().Be(RoleCodes.Admin);
 		result.RoleLevel.Should().Be(50);
 	}
 
@@ -118,7 +119,7 @@ public class UserServiceTests : IDisposable
 	public async Task GetUserWorkplacesAsync_ForAdmin_ShouldReturnAllWorkplaces()
 	{
 		// Arrange
-		var adminRole = new Role { Id = Guid.NewGuid(), Name = "Admin", Level = 50 };
+		var adminRole = new Role { Id = Guid.NewGuid(), Name = "Admin", Level = 50, Code = RoleCodes.Admin };
 		var admin = new User
 		{
 			Id = Guid.NewGuid(),
@@ -147,7 +148,7 @@ public class UserServiceTests : IDisposable
 	public async Task GetUserWorkplacesAsync_ForRegularUser_ShouldReturnAssignedWorkplaces()
 	{
 		// Arrange
-		var role = new Role { Id = Guid.NewGuid(), Name = "User", Level = 10 };
+		var role = new Role { Id = Guid.NewGuid(), Name = "User", Level = 10, Code = RoleCodes.User };
 		var user = new User
 		{
 			Id = Guid.NewGuid(),
@@ -194,8 +195,8 @@ public class UserServiceTests : IDisposable
 	public async Task GetManagersAsync_ShouldReturnOnlySalesManagers()
 	{
 		// Arrange
-		var salesRole = new Role { Id = Guid.NewGuid(), Code = "SALES_MANAGER", Name = "Sales manager", Level = 10 };
-		var masterRole = new Role { Id = Guid.NewGuid(), Code = "MASTER", Name = "Master", Level = 10 };
+		var salesRole = new Role { Id = Guid.NewGuid(), Code = RoleCodes.SalesManager, Name = "Sales manager", Level = 10 };
+		var masterRole = new Role { Id = Guid.NewGuid(), Code = RoleCodes.Master, Name = "Master", Level = 10 };
 
 		var salesUser1 = new User { Id = Guid.NewGuid(), Email = "sm1@test.com", Name = "Анна Менеджерова", RoleId = salesRole.Id, IsActive = true };
 		var salesUser2 = new User { Id = Guid.NewGuid(), Email = "sm2@test.com", Name = "Борис Продавцов", RoleId = salesRole.Id, IsActive = true };
@@ -223,7 +224,7 @@ public class UserServiceTests : IDisposable
 	public async Task GetManagersAsync_WithSearch_ShouldFilterByNameOrEmail()
 	{
 		// Arrange
-		var salesRole = new Role { Id = Guid.NewGuid(), Code = "SALES_MANAGER", Name = "Sales manager", Level = 10 };
+		var salesRole = new Role { Id = Guid.NewGuid(), Code = RoleCodes.SalesManager, Name = "Sales manager", Level = 10 };
 
 		_context.Roles.Add(salesRole);
 		_context.Users.AddRange(
@@ -251,7 +252,7 @@ public class UserServiceTests : IDisposable
 	public async Task GetManagersAsync_ShouldExcludeInactiveUsers()
 	{
 		// Arrange
-		var salesRole = new Role { Id = Guid.NewGuid(), Code = "SALES_MANAGER", Name = "Sales manager", Level = 10 };
+		var salesRole = new Role { Id = Guid.NewGuid(), Code = RoleCodes.SalesManager, Name = "Sales manager", Level = 10 };
 
 		_context.Roles.Add(salesRole);
 		_context.Users.AddRange(
@@ -271,8 +272,8 @@ public class UserServiceTests : IDisposable
 	public async Task SearchUsersAsync_ShouldReturnAllUsers()
 	{
 		// Arrange
-		var salesRole = new Role { Id = Guid.NewGuid(), Code = "SALES_MANAGER", Name = "Sales manager", Level = 10 };
-		var masterRole = new Role { Id = Guid.NewGuid(), Code = "MASTER", Name = "Master", Level = 10 };
+		var salesRole = new Role { Id = Guid.NewGuid(), Code = RoleCodes.SalesManager, Name = "Sales manager", Level = 10 };
+		var masterRole = new Role { Id = Guid.NewGuid(), Code = RoleCodes.Master, Name = "Master", Level = 10 };
 
 		_context.Roles.AddRange(salesRole, masterRole);
 		_context.Users.AddRange(

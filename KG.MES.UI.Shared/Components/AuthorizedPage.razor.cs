@@ -9,6 +9,12 @@ namespace KG.MES.UI.Shared.Components;
 public partial class AuthorizedPage
 {
 	[Parameter] public RenderFragment? ChildContent { get; set; }
+	
+	/// <summary>
+	/// Список ролей, которым разрешён доступ (через запятую).
+	/// Если null/пусто — доступ для любого залогиненного.
+	/// </summary>
+	[Parameter] public string? Roles { get; set; }
 
 	[Inject] private IJSRuntime JSRuntime { get; set; } = null!;
 	[Inject] private LicenseService LicenseService { get; set; } = null!;
@@ -80,6 +86,14 @@ public partial class AuthorizedPage
 		if (Session?.ExpiresAt > DateTime.UtcNow)
 		{
 			if (!await CheckPasswordSetAsync()) return;
+
+			// Проверка роли (если задан параметр Roles)
+			if (!IsRoleAllowed())
+			{
+				isAuthorized = false;
+				StateHasChanged();
+				return;
+			}
 
 			isAuthorized = true;
 			StateHasChanged();
@@ -157,6 +171,19 @@ public partial class AuthorizedPage
 			return false;
 		}
 		return true;
+	}
+
+	private bool IsRoleAllowed()
+	{
+		if (string.IsNullOrWhiteSpace(Roles))
+			return true;
+
+		var userRole = Session.User?.RoleCode;
+		if (string.IsNullOrEmpty(userRole))
+			return false;
+
+		var allowed = Roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		return allowed.Contains(userRole, StringComparer.Ordinal);
 	}
 
 	private class SessionData

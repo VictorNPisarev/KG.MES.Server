@@ -1,8 +1,10 @@
 using System.Net.Http.Json;
+using System.Security.Permissions;
 using System.Text.Json;
 using FluentAssertions;
 using KG.MES.Server.Data;
 using KG.MES.Server.Tests.Helpers;
+using KG.MES.Shared.Constants;
 using KG.MES.Shared.Models.Dto;
 using KG.MES.Shared.Models.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -31,7 +33,7 @@ public class AuthControllerTests : TestBase
 		License? createdLicense = null;
 
 		BuildTestData(builder => builder
-			.WithRole(r => { r.Name = "Middle"; r.Level = 10; createdRole = r; })
+			.WithRole(r => { r.Name = "User"; r.Level = 10; createdRole = r; r.Code = RoleCodes.User; })
 			.WithUser(u =>
 			{
 				u.Email = "test@example.com";
@@ -81,7 +83,7 @@ public class AuthControllerTests : TestBase
 		var responseUser = json.GetProperty("user");
 		responseUser.GetProperty("email").GetString().Should().Be("test@example.com");
 		responseUser.GetProperty("name").GetString().Should().Be("Тестовый пользователь");
-		responseUser.GetProperty("role_name").GetString().Should().Be("Middle");
+		responseUser.GetProperty("role_code").GetString().Should().Be(RoleCodes.User);
 	}
 
 	[Fact]

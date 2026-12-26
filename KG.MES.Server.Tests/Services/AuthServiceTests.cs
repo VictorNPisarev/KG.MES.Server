@@ -8,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Moq;
-using KG.MES.Server.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using KG.MES.Shared.Models.Enums;
 using KG.MES.Server.Controllers;
+using KG.MES.Shared.Constants;
 
 namespace KG.MES.Server.Tests.Services;
 
@@ -73,7 +73,7 @@ public class AuthServiceTests : IDisposable
 			Id = userId,
 			Email = "test@example.com",
 			Name = "Test User",
-			Role = new Role { Id = Guid.NewGuid(), Name = "Admin", Level = 50 }
+			Role = new Role { Id = Guid.NewGuid(), Name = "Admin", Level = 50, Code = RoleCodes.Admin }
 		};
 
 		var license = new License
@@ -116,7 +116,7 @@ public class AuthServiceTests : IDisposable
 		};
 
 		_jwtServiceMock
-			.Setup(s => s.GenerateToken(userId, user.Email, user.Role.Id, "Admin"))
+			.Setup(s => s.GenerateToken(userId, user.Email, user.Role.Id, RoleCodes.Admin))
 			.Returns("new-access-token");
 
 		// Act
@@ -156,7 +156,7 @@ public class AuthServiceTests : IDisposable
 			Id = userId,
 			Email = "test@example.com",
 			Name = "Test User",
-			Role = new Role { Id = Guid.NewGuid(), Name = "User", Level = 10 }
+			Role = new Role { Id = Guid.NewGuid(), Name = "User", Level = 10, Code = RoleCodes.User }
 		};
 
 		var refreshTokenEntity = new RefreshToken
@@ -219,7 +219,7 @@ public class AuthServiceTests : IDisposable
 			Id = userId,
 			Email = "test@example.com",
 			Name = "Test User",
-			Role = new Role { Id = Guid.NewGuid(), Name = "User", Level = 10 }
+			Role = new Role { Id = Guid.NewGuid(), Name = "User", Level = 10, Code = RoleCodes.User }
 		};
 
 		var refreshTokenEntity = new RefreshToken
@@ -281,7 +281,7 @@ public class AuthServiceTests : IDisposable
 			Id = userId,
 			Email = "test@example.com",
 			Name = "Test User",
-			Role = new Role { Id = Guid.NewGuid(), Name = "User", Level = 10 }
+			Role = new Role { Id = Guid.NewGuid(), Name = "User", Level = 10, Code = RoleCodes.User }
 		};
 
 		var refreshTokenEntity = new RefreshToken

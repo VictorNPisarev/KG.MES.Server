@@ -23,7 +23,7 @@ public partial class MainLayout
 		{
 			await Session.RestoreAsync();
 			isAdmin = Session.User?.RoleCode == RoleCodes.Admin;
-			StateHasChanged(); // перерисовать UI, если IsAuthenticated изменилось
+			StateHasChanged();
 		}
 	}
 

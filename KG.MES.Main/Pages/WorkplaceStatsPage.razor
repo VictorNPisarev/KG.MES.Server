@@ -1,4 +1,6 @@
 @page "/workplace-stats"
-@using KG.MES.UI.Shared.Components
+@using KG.MES.Shared.Constants
 
-<WorkplaceStats />
+<AuthorizedPage Roles=@($"{RoleCodes.Advanced},{RoleCodes.Admin}")>
+	<WorkplaceStats />
+</AuthorizedPage>

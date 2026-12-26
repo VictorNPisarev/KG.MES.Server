@@ -1,0 +1,7 @@
+@page "/glazing-validation"
+@using KG.MES.Shared.Constants
+@using Microsoft.AspNetCore.Authorization
+
+<AuthorizedPage Roles=@RoleCodes.Admin>
+	<GlazingValidator />
+</AuthorizedPage>

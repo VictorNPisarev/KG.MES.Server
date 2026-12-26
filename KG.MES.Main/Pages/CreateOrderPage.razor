@@ -1,8 +1,9 @@
 @page "/create-order"
+@using KG.MES.Shared.Constants
 @using KG.MES.Shared.Models.Dto
 @using KG.MES.Shared.Services
 
-<AuthorizedPage>
+<AuthorizedPage Roles=@($"{RoleCodes.Advanced},{RoleCodes.Admin}")>
 	<PageTitle>@(isEditing ? "Редактирование заказа" : "Новый заказ")</PageTitle>
 
 	<div class="container-fluid py-4">

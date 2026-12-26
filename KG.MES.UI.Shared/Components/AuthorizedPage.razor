@@ -12,10 +12,21 @@ else if (isAuthorized == true)
 }
 else
 {
-	@*NavManager.NavigateTo("login");*@
-	<div class="text-center py-5">
-		<p>Перенаправление на страницу входа...</p>
-	</div>
+	@if (!string.IsNullOrWhiteSpace(Roles) && Session.IsAuthenticated)
+	{
+		<div class="text-center py-5">
+			<i class="bi bi-shield-lock display-1 text-danger"></i>
+			<h5 class="text-danger mt-3">Доступ запрещён</h5>
+			<p class="text-muted">Недостаточно прав для просмотра этой страницы</p>
+		</div>
+	}
+	else
+	{
+		@*NavManager.NavigateTo("login");*@
+		<div class="text-center py-5">
+			<p>Перенаправление на страницу входа...</p>
+		</div>
+	}
 }
 
 @* Debug панель — убрать в продакшене *@
